@@ -4,9 +4,17 @@ Today + Agenda is a native Android home-screen widget with a dot-matrix date on 
 
 ## Install and add the widget
 
-1. Build the debug APK with `./gradlew assembleDebug`, then install `app/build/outputs/apk/debug/app-debug.apk`.
+1. Install the app with [Obtainium](https://github.com/ImranR98/Obtainium), which also tells you about new releases. Open **Add App**, paste this URL, tap **Add**, then install:
+
+   ```text
+   https://github.com/thrddqno/nothing-calendar-widget
+   ```
+
+   To build it yourself instead, run `./gradlew assembleDebug` and install `app/build/outputs/apk/debug/app-debug.apk`.
 2. Open Nothing Calendar and grant calendar access.
 3. Long-press the home screen, open the widget picker, and add **Today + Agenda** under **Nothing Calendar**.
+
+Debug builds and releases are signed with different keys. To switch between them, uninstall the app first, then grant calendar access and add the widget again.
 
 The requested size is four columns by two rows. Actual dimensions depend on the launcher. Tap the date to open the calendar or tap an event to open that occurrence. The app reads calendar data without editing it.
 
