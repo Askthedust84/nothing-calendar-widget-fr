@@ -65,6 +65,7 @@ class TodayAgendaWidgetPresenter(
             } else {
                 status
             },
+            lookAheadDays = snapshot.agenda.lookAheadDays,
             geometry = geometry,
         )
     }
@@ -88,30 +89,31 @@ class TodayAgendaWidgetPresenter(
             isOngoing = ongoing,
         )
     }
+}
 
-    private fun WidgetLoadState.snapshotOr(loadingSnapshot: WidgetSnapshot): WidgetSnapshot = when (this) {
-        WidgetLoadState.Loading -> loadingSnapshot
-        is WidgetLoadState.Ready -> snapshot
-        is WidgetLoadState.NoUpcomingEvents -> snapshot
-        is WidgetLoadState.PermissionDenied -> snapshot
-        is WidgetLoadState.NoAvailableCalendars -> snapshot
-        is WidgetLoadState.ProviderFailure -> snapshot
-    }
+internal fun WidgetLoadState.snapshotOr(loadingSnapshot: WidgetSnapshot): WidgetSnapshot = when (this) {
+    WidgetLoadState.Loading -> loadingSnapshot
+    is WidgetLoadState.Ready -> snapshot
+    is WidgetLoadState.NoUpcomingEvents -> snapshot
+    is WidgetLoadState.PermissionDenied -> snapshot
+    is WidgetLoadState.NoAvailableCalendars -> snapshot
+    is WidgetLoadState.ProviderFailure -> snapshot
+}
 
-    private fun WidgetLoadState.agendaStatus(): TodayAgendaStatus = when (this) {
-        WidgetLoadState.Loading -> TodayAgendaStatus.LOADING
-        is WidgetLoadState.Ready -> TodayAgendaStatus.EVENTS
-        is WidgetLoadState.NoUpcomingEvents -> TodayAgendaStatus.EMPTY
-        is WidgetLoadState.PermissionDenied -> TodayAgendaStatus.PERMISSION_DENIED
-        is WidgetLoadState.NoAvailableCalendars -> TodayAgendaStatus.NO_CALENDARS
-        is WidgetLoadState.ProviderFailure -> TodayAgendaStatus.PROVIDER_FAILURE
-    }
+internal fun WidgetLoadState.agendaStatus(): TodayAgendaStatus = when (this) {
+    WidgetLoadState.Loading -> TodayAgendaStatus.LOADING
+    is WidgetLoadState.Ready -> TodayAgendaStatus.EVENTS
+    is WidgetLoadState.NoUpcomingEvents -> TodayAgendaStatus.EMPTY
+    is WidgetLoadState.PermissionDenied -> TodayAgendaStatus.PERMISSION_DENIED
+    is WidgetLoadState.NoAvailableCalendars -> TodayAgendaStatus.NO_CALENDARS
+    is WidgetLoadState.ProviderFailure -> TodayAgendaStatus.PROVIDER_FAILURE
 }
 
 data class TodayAgendaRenderModel(
     val date: TodayDateModel,
     val agenda: AgendaRenderModel,
     val agendaStatus: TodayAgendaStatus,
+    val lookAheadDays: Int?,
     val geometry: TodayAgendaGeometry,
 )
 

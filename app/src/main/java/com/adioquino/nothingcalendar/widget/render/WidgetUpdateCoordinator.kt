@@ -8,12 +8,9 @@ import com.adioquino.nothingcalendar.calendar.data.CalendarReadFailure
 import com.adioquino.nothingcalendar.widget.presentation.WidgetDataModule
 import com.adioquino.nothingcalendar.widget.presentation.WidgetLoadState
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshotFactory
-import com.adioquino.nothingcalendar.widget.today.TodayAgendaRefreshScheduler
-import java.time.DayOfWeek
+import com.adioquino.nothingcalendar.widget.presentation.localeFirstDayOfWeek
 import java.time.Instant
 import java.time.ZoneId
-import java.time.temporal.WeekFields
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.CancellationException
@@ -62,8 +59,9 @@ object WidgetUpdateCoordinator {
         context: Context,
         manager: AppWidgetManager,
         ids: IntArray,
+        kind: WidgetKind,
         pendingResult: BroadcastReceiver.PendingResult,
-    ) = updateInternal(context, manager, ids, WidgetKind.TODAY_AGENDA, pendingResult, true)
+    ) = updateInternal(context, manager, ids, kind, pendingResult, true)
 
     private fun updateInternal(
         context: Context,
@@ -75,7 +73,7 @@ object WidgetUpdateCoordinator {
     ) = scope.launch(Dispatchers.IO) {
         try {
             val appContext = context.applicationContext
-            val renderer = TodayAgendaWidgetRenderingEngine(appContext)
+            val renderer = WidgetRenderingEngine.create(appContext, kind)
             if (appWidgetIds.isEmpty()) {
                 return@launch
             }
@@ -96,7 +94,7 @@ object WidgetUpdateCoordinator {
             if (canReuseSnapshot && cachedStates.all { it != null }) {
                 appWidgetIds.forEachIndexed { index, appWidgetId ->
                     runCatching {
-                        renderer.render(appWidgetManager, appWidgetId, kind, cachedStates[index]!!)
+                        renderer.render(appWidgetManager, appWidgetId, cachedStates[index]!!)
                     }
                 }
                 return@launch
@@ -106,7 +104,7 @@ object WidgetUpdateCoordinator {
             appWidgetIds.forEach { appWidgetId ->
                 generations[appWidgetId] = generation
                 runCatching {
-                    renderer.render(appWidgetManager, appWidgetId, kind, WidgetLoadState.Loading)
+                    renderer.render(appWidgetManager, appWidgetId, WidgetLoadState.Loading)
                 }
             }
 
@@ -131,8 +129,8 @@ object WidgetUpdateCoordinator {
                         appWidgetManager.getAppWidgetInfo(appWidgetId) != null
                     ) {
                         stateCache.put(appWidgetId, state)
-                        renderer.render(appWidgetManager, appWidgetId, kind, state)
-                        TodayAgendaRefreshScheduler.schedule(appContext, appWidgetId, state)
+                        renderer.render(appWidgetManager, appWidgetId, state)
+                        WidgetRefreshScheduler.schedule(appContext, appWidgetId, kind, state)
                     }
                 }
             }
@@ -144,12 +142,5 @@ object WidgetUpdateCoordinator {
     fun invalidate(appWidgetIds: IntArray) {
         appWidgetIds.forEach(generations::remove)
         stateCache.invalidate(appWidgetIds)
-    }
-
-    private fun localeFirstDayOfWeek(): DayOfWeek = when (
-        WeekFields.of(Locale.getDefault()).firstDayOfWeek
-    ) {
-        DayOfWeek.SUNDAY -> DayOfWeek.SUNDAY
-        else -> DayOfWeek.MONDAY
     }
 }

@@ -1,35 +1,28 @@
 package com.adioquino.nothingcalendar.widget.today
 
 import com.adioquino.nothingcalendar.widget.presentation.WidgetAgendaOccurrence
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 
+/** Splits loaded events into today and later; the loader already applied the look-ahead. */
 class TodayAgendaSelectionPolicy(
     private val zoneId: ZoneId,
-    private val lookahead: Duration = LOOKAHEAD,
 ) {
-    init {
-        require(!lookahead.isZero && !lookahead.isNegative) { "Lookahead must be positive" }
-    }
-
     fun candidates(
         occurrences: List<WidgetAgendaOccurrence>,
         now: Instant,
     ): TodayAgendaCandidates {
         val today = now.atZone(zoneId).toLocalDate()
-        val windowEnd = now.plus(lookahead)
         val eligible = occurrences
             .asSequence()
             .filter { occurrence ->
-                val active = if (occurrence.isAllDay) {
+                if (occurrence.isAllDay) {
                     occurrence.endsAt.isAfter(today.atStartOfDay(ZoneOffset.UTC).toInstant())
                 } else {
                     occurrence.endsAt.isAfter(now)
                 }
-                active && occurrence.startsAt.isBefore(windowEnd)
             }
             .distinctBy(WidgetAgendaOccurrence::occurrenceId)
             .sortedWith(
@@ -69,10 +62,6 @@ class TodayAgendaSelectionPolicy(
             startDate
         }
         return !date.isBefore(startDate) && !date.isAfter(endDate)
-    }
-
-    companion object {
-        val LOOKAHEAD: Duration = Duration.ofDays(14)
     }
 }
 

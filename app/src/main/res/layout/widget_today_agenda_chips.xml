@@ -14,9 +14,18 @@
         android:layout_weight="1">
 
         <ImageView
+            android:id="@+id/all_day_bar_0"
+            android:layout_width="@dimen/today_widget_chip_radius"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="fitXY"
+            android:src="@drawable/today_widget_chip_edge" />
+
+        <ImageView
             android:id="@+id/all_day_background_0"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/today_widget_bar"
             android:contentDescription="@null"
             android:scaleType="fitXY"
             android:src="@drawable/today_widget_chip" />
@@ -25,16 +34,12 @@
             android:id="@+id/all_day_content_0"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/today_widget_bar"
             android:layout_gravity="center_vertical"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="@dimen/today_widget_chip_inset"
             android:paddingEnd="@dimen/today_widget_chip_inset">
-
-            <ImageView
-                android:id="@+id/all_day_dot_0"
-                style="@style/Widget.NothingCalendar.Dot"
-                android:contentDescription="@null" />
 
             <TextView
                 android:id="@+id/all_day_title_0"
@@ -52,9 +57,18 @@
         android:visibility="gone">
 
         <ImageView
+            android:id="@+id/all_day_bar_1"
+            android:layout_width="@dimen/today_widget_chip_radius"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="fitXY"
+            android:src="@drawable/today_widget_chip_edge" />
+
+        <ImageView
             android:id="@+id/all_day_background_1"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/today_widget_bar"
             android:contentDescription="@null"
             android:scaleType="fitXY"
             android:src="@drawable/today_widget_chip" />
@@ -63,16 +77,12 @@
             android:id="@+id/all_day_content_1"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/today_widget_bar"
             android:layout_gravity="center_vertical"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="@dimen/today_widget_chip_inset"
             android:paddingEnd="@dimen/today_widget_chip_inset">
-
-            <ImageView
-                android:id="@+id/all_day_dot_1"
-                style="@style/Widget.NothingCalendar.Dot"
-                android:contentDescription="@null" />
 
             <TextView
                 android:id="@+id/all_day_title_1"

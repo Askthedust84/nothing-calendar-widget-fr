@@ -4,7 +4,6 @@ import android.content.Context
 import com.adioquino.nothingcalendar.calendar.data.AndroidCalendarPermissionChecker
 import com.adioquino.nothingcalendar.calendar.data.CalendarDataModule
 import com.adioquino.nothingcalendar.settings.DataStoreSettingsRepository
-import com.adioquino.nothingcalendar.widget.today.TodayAgendaSelectionPolicy
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaCalendarObserver
 
 object WidgetDataModule {
@@ -21,7 +20,6 @@ object WidgetDataModule {
             ),
             settingsRepository = settingsRepository,
             permissionChecker = permissionChecker,
-            agendaLookahead = TodayAgendaSelectionPolicy.LOOKAHEAD,
         )
     }
 }

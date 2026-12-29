@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.adioquino.nothingcalendar.widget.month.TodayMonthWidgetProvider
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaWidgetProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -20,6 +21,7 @@ class WidgetRegistrationTest {
         val packageManager = context.packageManager
         val providerClasses = listOf(
             TodayAgendaWidgetProvider::class.java,
+            TodayMonthWidgetProvider::class.java,
         )
 
         providerClasses.forEach { providerClass ->

@@ -53,7 +53,6 @@
         <TextView
             android:id="@+id/agenda_message"
             style="@style/Widget.NothingCalendar.Text"
-            android:layout_marginStart="@dimen/today_widget_chip_inset"
             android:maxLines="2"
             android:text="@string/widget_loading_compact"
             android:gravity="top"

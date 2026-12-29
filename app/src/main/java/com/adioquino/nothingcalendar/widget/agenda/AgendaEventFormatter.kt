@@ -1,6 +1,7 @@
 package com.adioquino.nothingcalendar.widget.agenda
 
 import com.adioquino.nothingcalendar.widget.presentation.WidgetAgendaOccurrence
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -49,6 +50,23 @@ class AgendaEventFormatter(
         }
     }
 
+    /** Start and end, such as "9:00 – 10:00 PM". Events longer than a day only show their start. */
+    fun formatRange(occurrence: WidgetAgendaOccurrence): String {
+        val length = Duration.between(occurrence.startsAt, occurrence.endsAt)
+        return if (length > Duration.ZERO && length < ONE_DAY) {
+            formatTimeRange(occurrence.startsAt, occurrence.endsAt, separator = " – ")
+        } else {
+            occurrence.startsAt.atZone(zoneId).format(timeFormatter())
+        }
+    }
+
+    /** When a running event ends: a time, or a date if that is more than a day away. */
+    fun formatEnd(occurrence: WidgetAgendaOccurrence, now: Instant): String {
+        val sameDay = Duration.between(now, occurrence.endsAt) < ONE_DAY
+        val formatter = if (sameDay) timeFormatter() else DateTimeFormatter.ofPattern("MMM d", locale)
+        return occurrence.endsAt.atZone(zoneId).format(formatter)
+    }
+
     private fun formatAllDayDate(eventDate: LocalDate, today: LocalDate): String = when (eventDate) {
         today -> strings.allDay
         today.plusDays(1) -> "${eventDate.weekdayLabel()} ${strings.allDay}"
@@ -84,20 +102,24 @@ class AgendaEventFormatter(
         locale,
     )
 
-    private fun formatTimeRange(startsAt: Instant, endsAt: Instant): String {
+    private fun formatTimeRange(
+        startsAt: Instant,
+        endsAt: Instant,
+        separator: String = "–",
+    ): String {
         val start = startsAt.atZone(zoneId)
         val end = endsAt.atZone(zoneId)
         if (use24HourTime) {
-            return "${start.format(timeFormatter())}–${end.format(timeFormatter())}"
+            return "${start.format(timeFormatter())}$separator${end.format(timeFormatter())}"
         }
         val meridiemFormatter = DateTimeFormatter.ofPattern("a", locale)
         val startMeridiem = start.format(meridiemFormatter)
         val endMeridiem = end.format(meridiemFormatter)
         return if (startMeridiem == endMeridiem) {
             val clockFormatter = DateTimeFormatter.ofPattern("h:mm", locale)
-            "${start.format(clockFormatter)}–${end.format(clockFormatter)} $endMeridiem"
+            "${start.format(clockFormatter)}$separator${end.format(clockFormatter)} $endMeridiem"
         } else {
-            "${start.format(timeFormatter())}–${end.format(timeFormatter())}"
+            "${start.format(timeFormatter())}$separator${end.format(timeFormatter())}"
         }
     }
 
@@ -111,6 +133,10 @@ class AgendaEventFormatter(
 
     private fun WidgetAgendaOccurrence.localCalendarDate(deviceZoneId: ZoneId): LocalDate =
         startsAt.atZone(if (isAllDay) ZoneOffset.UTC else deviceZoneId).toLocalDate()
+
+    private companion object {
+        val ONE_DAY: Duration = Duration.ofDays(1)
+    }
 }
 
 data class AgendaFormatStrings(

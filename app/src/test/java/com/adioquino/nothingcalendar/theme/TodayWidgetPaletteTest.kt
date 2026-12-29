@@ -32,9 +32,9 @@ class TodayWidgetPaletteTest {
 
     @Test
     fun `missing or invisible calendar colours use the secondary text colour`() {
-        assertEquals(dark.secondaryText, dark.dotColor(null))
-        assertEquals(dark.secondaryText, dark.dotColor(0xFF000000.toInt()))
-        assertEquals(light.secondaryText, light.dotColor(0xFFFFFFFF.toInt()))
+        assertEquals(dark.secondaryText, dark.barColor(null))
+        assertEquals(dark.secondaryText, dark.barColor(0xFF000000.toInt()))
+        assertEquals(light.secondaryText, light.barColor(0xFFFFFFFF.toInt()))
     }
 
     private fun contrast(a: Int, b: Int): Double {

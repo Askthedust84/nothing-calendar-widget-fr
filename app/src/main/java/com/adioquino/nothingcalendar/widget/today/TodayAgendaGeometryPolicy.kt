@@ -5,8 +5,8 @@ import kotlin.math.ceil
 /**
  * Sizes for the Today + Agenda widget. The date and the events share one grid of evenly spaced
  * lines. It fills the card: the capitals on the first line touch the top margin and the last line
- * sits on the bottom margin. Everything here depends only on widget size and text size, never on
- * the events, so lines stay in the same place whatever the calendar holds.
+ * sits on the bottom margin. How many lines there are depends only on widget size and text size,
+ * never on the events. Lines move closer together only to open a gap above each later day.
  */
 object TodayAgendaGeometryPolicy {
     fun calculate(
@@ -31,7 +31,7 @@ object TodayAgendaGeometryPolicy {
         // Distance from the middle of the first line to the middle of the last one.
         val spanDp = (availableHeightDp - paddingDp * 2 - capHeightDp).coerceAtLeast(0f)
         val minPitchDp = metrics.titleLineHeightDp + if (short) 3 else 5
-        val lineCount = ((spanDp / minPitchDp).toInt() + 1).coerceIn(MIN_LINES, MAX_LINES)
+        val lineCount = (((spanDp - MIN_GROUP_GAP_DP) / minPitchDp).toInt() + 1).coerceIn(MIN_LINES, MAX_LINES)
         val linePitchDp = (spanDp / (lineCount - 1)).coerceAtLeast(1f)
 
         // The day number spans the second and third lines, between the weekday and the month.
@@ -40,7 +40,7 @@ object TodayAgendaGeometryPolicy {
             MIN_DATE_COLUMN_WIDTH_DP,
             ceil(dayHeightDp * DAY_ASPECT_RATIO).toInt(),
         )
-        val columnGapDp = if (narrow) 7 else 10
+        val columnGapDp = if (narrow) 14 else 18
 
         return TodayAgendaGeometry(
             narrow = narrow,
@@ -49,7 +49,9 @@ object TodayAgendaGeometryPolicy {
             lineMetrics = metrics,
             lineCount = lineCount,
             linePitchDp = linePitchDp,
-            linesTopDp = (paddingDp + (capHeightDp - linePitchDp) / 2f).coerceAtLeast(0f),
+            minPitchDp = minPitchDp.toFloat(),
+            spanDp = spanDp,
+            capHeightDp = capHeightDp,
             chipGapDp = if (linePitchDp < COMFORTABLE_PITCH_DP) 2 else 4,
             dateColumnWidthDp = dateColumnWidthDp,
             dayHeightDp = dayHeightDp,
@@ -69,6 +71,8 @@ object TodayAgendaGeometryPolicy {
         ceil(textSizeSp * fontScale * LINE_HEIGHT_RATIO).toInt().coerceAtLeast(1)
 
     const val SECONDARY_TEXT_SIZE_SP = 11f
+    const val GROUP_GAP_DP = 8f
+    private const val MIN_GROUP_GAP_DP = 4f
     private const val MIN_LINES = 2
     private const val MAX_LINES = 12
     private const val MIN_LINES_WITH_MONTH = 4
@@ -88,7 +92,9 @@ data class TodayAgendaGeometry(
     val lineMetrics: TodayAgendaLineMetrics,
     val lineCount: Int,
     val linePitchDp: Float,
-    val linesTopDp: Float,
+    val minPitchDp: Float,
+    val spanDp: Float,
+    val capHeightDp: Float,
     val chipGapDp: Int,
     val dateColumnWidthDp: Int,
     val dayHeightDp: Float,
@@ -96,6 +102,28 @@ data class TodayAgendaGeometry(
     val showMonth: Boolean,
     val columnGapDp: Int,
     val listWidthDp: Int,
+) {
+    /** Line spacing for a list with [groupGaps] extra gaps, still filling the whole height. */
+    fun spacing(groupGaps: Int): TodayAgendaLineSpacing {
+        val spareDp = (spanDp - minPitchDp * (lineCount - 1)).coerceAtLeast(0f)
+        val gapDp = if (groupGaps == 0) {
+            0f
+        } else {
+            minOf(TodayAgendaGeometryPolicy.GROUP_GAP_DP, spareDp / groupGaps)
+        }
+        val pitchDp = ((spanDp - gapDp * groupGaps) / (lineCount - 1)).coerceAtLeast(1f)
+        return TodayAgendaLineSpacing(
+            pitchDp = pitchDp,
+            groupGapDp = gapDp,
+            topDp = (paddingDp + (capHeightDp - pitchDp) / 2f).coerceAtLeast(0f),
+        )
+    }
+}
+
+data class TodayAgendaLineSpacing(
+    val pitchDp: Float,
+    val groupGapDp: Float,
+    val topDp: Float,
 )
 
 data class TodayAgendaLineMetrics(

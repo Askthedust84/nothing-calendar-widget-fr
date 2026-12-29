@@ -18,6 +18,9 @@ class RestrictedRemoteViewsProbeTest {
             R.layout.widget_today_agenda_heading,
             R.layout.widget_today_agenda_row,
             R.layout.widget_today_agenda_chips,
+            R.layout.widget_today_month,
+            R.layout.widget_today_month_event,
+            R.layout.widget_today_month_week,
         ).forEach { layout ->
             RemoteViews(target.packageName, layout).apply(host, null)
         }

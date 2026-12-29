@@ -92,6 +92,26 @@ class AgendaEventFormatterTest {
     }
 
     @Test
+    fun `range for the month widget covers overnight events but not long ones`() {
+        val formatter = formatter(use24HourTime = false)
+        fun range(start: String, end: String) = formatter.formatRange(occurrence(start, end))
+
+        assertEquals("9:00 – 10:00 PM", range("2026-11-05T21:00:00Z", "2026-11-05T22:00:00Z"))
+        assertEquals("10:00 PM – 6:00 AM", range("2026-11-05T22:00:00Z", "2026-11-06T06:00:00Z"))
+        assertEquals("9:00 AM", range("2026-11-05T09:00:00Z", "2026-11-07T10:00:00Z"))
+        assertEquals("9:00 AM", range("2026-11-05T09:00:00Z", "2026-11-05T09:00:00Z"))
+    }
+
+    @Test
+    fun `end of a running event is a time today and a date later on`() {
+        val formatter = formatter(use24HourTime = false)
+        fun end(end: String) = formatter.formatEnd(occurrence("2026-11-05T11:00:00Z", end), now)
+
+        assertEquals("1:00 PM", end("2026-11-05T13:00:00Z"))
+        assertEquals("Nov 8", end("2026-11-08T13:00:00Z"))
+    }
+
+    @Test
     fun `tomorrow event includes abbreviated weekday`() {
         val result = formatter().format(
             occurrence("2026-11-06T09:00:00Z", "2026-11-06T10:00:00Z"),

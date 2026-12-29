@@ -7,16 +7,15 @@ import com.adioquino.nothingcalendar.R
 import com.adioquino.nothingcalendar.navigation.AppNavigation
 import com.adioquino.nothingcalendar.widget.presentation.WidgetLoadState
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshotFactory
+import com.adioquino.nothingcalendar.widget.presentation.localeFirstDayOfWeek
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaStatus
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaDayHeadingFormatter
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaGeometryPolicy
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaSelectionPolicy
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaWidgetPresenter
 import com.adioquino.nothingcalendar.widget.today.TodayDatePresenter
-import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
-import java.time.temporal.WeekFields
 import java.util.Locale
 
 class TodayAgendaWidgetRenderingEngine(
@@ -25,12 +24,8 @@ class TodayAgendaWidgetRenderingEngine(
     override fun render(
         appWidgetManager: AppWidgetManager,
         appWidgetId: Int,
-        kind: WidgetKind,
         state: WidgetLoadState,
     ) {
-        require(kind == WidgetKind.TODAY_AGENDA) {
-            "Today agenda renderer only supports today agenda widgets"
-        }
         val sizes = WidgetSizeResolver.resolve(
             appWidgetManager.getAppWidgetOptions(appWidgetId),
             WidgetSize(DEFAULT_WIDTH_DP, DEFAULT_HEIGHT_DP),
@@ -41,7 +36,7 @@ class TodayAgendaWidgetRenderingEngine(
         }
     }
 
-    internal fun createViews(size: WidgetSize, state: WidgetLoadState, now: Instant): RemoteViews {
+    override fun createViews(size: WidgetSize, state: WidgetLoadState, now: Instant): RemoteViews {
         val zoneId = ZoneId.systemDefault()
         val locale = Locale.getDefault()
         val textMeasurer = WidgetTextMeasurer(context)
@@ -86,27 +81,10 @@ class TodayAgendaWidgetRenderingEngine(
             if (model.agendaStatus == TodayAgendaStatus.EVENTS) {
                 renderer.renderEvents(this, model.agenda, model.geometry)
             } else {
-                renderer.renderMessage(this, model.agendaStatus.message(), model.geometry)
+                val message = model.agendaStatus.message(context, model.lookAheadDays)
+                renderer.renderMessage(this, message, model.geometry)
             }
         }
-    }
-
-    private fun TodayAgendaStatus.message(): String = when (this) {
-        TodayAgendaStatus.EMPTY -> context.getString(R.string.widget_today_agenda_empty)
-        TodayAgendaStatus.LOADING -> context.getString(R.string.widget_loading_compact)
-        TodayAgendaStatus.PERMISSION_DENIED -> {
-            context.getString(R.string.widget_calendar_access_required)
-        }
-        TodayAgendaStatus.NO_CALENDARS -> context.getString(R.string.widget_no_calendars_available)
-        TodayAgendaStatus.PROVIDER_FAILURE -> context.getString(R.string.widget_provider_failure)
-        TodayAgendaStatus.EVENTS -> error("Event status does not have a message")
-    }
-
-    private fun localeFirstDayOfWeek(): DayOfWeek = when (
-        WeekFields.of(Locale.getDefault()).firstDayOfWeek
-    ) {
-        DayOfWeek.SUNDAY -> DayOfWeek.SUNDAY
-        else -> DayOfWeek.MONDAY
     }
 
     private companion object {

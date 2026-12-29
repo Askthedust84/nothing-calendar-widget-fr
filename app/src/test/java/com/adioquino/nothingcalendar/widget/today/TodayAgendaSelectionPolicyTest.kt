@@ -58,13 +58,12 @@ class TodayAgendaSelectionPolicyTest {
     }
 
     @Test
-    fun `completed duplicate and out of window occurrences are excluded`() {
+    fun `completed and duplicate occurrences are excluded`() {
         val duplicate = event(2, "2026-11-06T09:00:00Z")
         val occurrences = listOf(
             event(1, "2026-11-05T09:00:00Z", "2026-11-05T10:00:00Z"),
             duplicate,
             duplicate,
-            event(3, "2026-11-20T09:00:00Z"),
         )
 
         val result = policy.candidates(occurrences, now)

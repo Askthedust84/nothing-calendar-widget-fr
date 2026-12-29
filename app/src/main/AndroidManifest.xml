@@ -23,6 +23,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".settings.WidgetSettingsActivity"
+            android:exported="false"
+            android:label="@string/widget_settings"
+            android:parentActivityName=".settings.SettingsActivity" />
+
         <receiver
             android:name=".widget.today.TodayAgendaWidgetProvider"
             android:exported="true"
@@ -37,6 +43,22 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_today_agenda_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.month.TodayMonthWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_today_month_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_today_month_info" />
         </receiver>
 
     </application>

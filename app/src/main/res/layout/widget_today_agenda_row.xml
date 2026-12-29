@@ -5,13 +5,12 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingStart="@dimen/today_widget_chip_inset"
-    android:paddingEnd="0dp">
+    android:orientation="horizontal">
 
     <ImageView
-        android:id="@+id/agenda_dot"
-        style="@style/Widget.NothingCalendar.Dot"
+        android:id="@+id/agenda_bar"
+        style="@style/Widget.NothingCalendar.Bar"
+        android:layout_height="13dp"
         android:contentDescription="@null" />
 
     <TextView
@@ -27,9 +26,7 @@
 
     <TextView
         android:id="@+id/agenda_now"
-        style="@style/Widget.NothingCalendar.Text"
+        style="@style/Widget.NothingCalendar.Text.Now"
         android:layout_marginStart="@dimen/today_widget_time_gap"
-        android:text="@string/widget_now"
-        android:textColor="@color/today_widget_text_primary"
         android:visibility="gone" />
 </LinearLayout>

@@ -8,20 +8,16 @@ import com.adioquino.nothingcalendar.calendar.domain.CalendarEventProcessor
 import com.adioquino.nothingcalendar.calendar.domain.CalendarQueryRange
 import com.adioquino.nothingcalendar.calendar.domain.CalendarSelectionResolver
 import com.adioquino.nothingcalendar.settings.SettingsRepository
-import com.adioquino.nothingcalendar.widget.agenda.AgendaWindowPolicy
+import com.adioquino.nothingcalendar.settings.WidgetSettings
 import java.time.Clock
-import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
-import java.time.temporal.WeekFields
-import java.util.Locale
 import java.util.concurrent.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
@@ -32,30 +28,17 @@ class WidgetDataLoader(
     private val clock: Clock = Clock.systemUTC(),
     private val zoneId: ZoneId = ZoneId.systemDefault(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val agendaLookahead: Duration = AgendaWindowPolicy.WINDOW_DURATION,
 ) {
-    init {
-        require(!agendaLookahead.isZero && !agendaLookahead.isNegative) {
-            "Agenda lookahead must be positive"
-        }
-        require(agendaLookahead <= Duration.ofDays(366)) {
-            "Agenda lookahead must not exceed 366 days"
-        }
-    }
-
     suspend fun load(): WidgetLoadState = withContext(ioDispatcher) {
         val now = clock.instant()
         val fallbackSnapshot = WidgetSnapshotFactory.empty(now, zoneId, localeFirstDayOfWeek())
         val hasPermission = permissionChecker.canReadCalendar()
 
         try {
-            val (persistedSelection, firstDayOfWeek) = combine(
-                settingsRepository.selectedCalendarIds,
-                settingsRepository.firstDayOfWeek,
-            ) { selectedIds, firstDay -> selectedIds to firstDay }.first()
-            val emptySnapshot = WidgetSnapshotFactory.empty(now, zoneId, firstDayOfWeek)
+            val settings = settingsRepository.widgetSettings.first()
+            val emptySnapshot = WidgetSnapshotFactory.empty(now, zoneId, settings.firstDayOfWeek)
             if (!hasPermission) return@withContext WidgetLoadState.PermissionDenied(emptySnapshot)
-            loadSnapshot(now, persistedSelection, firstDayOfWeek, emptySnapshot)
+            loadSnapshot(now, settings, emptySnapshot)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (_: Exception) {
@@ -69,8 +52,7 @@ class WidgetDataLoader(
 
     private suspend fun loadSnapshot(
         now: Instant,
-        persistedSelection: Set<Long>?,
-        firstDayOfWeek: DayOfWeek,
+        settings: WidgetSettings,
         emptySnapshot: WidgetSnapshot,
     ): WidgetLoadState {
         val calendars = when (val result = calendarRepository.calendars()) {
@@ -80,17 +62,18 @@ class WidgetDataLoader(
                 return WidgetLoadState.ProviderFailure(result.reason, emptySnapshot)
             }
         }
-        val selectedIds = CalendarSelectionResolver.resolve(calendars, persistedSelection)
+        val selectedIds = CalendarSelectionResolver.resolve(calendars, settings.selectedCalendarIds)
         if (selectedIds.isEmpty()) return WidgetLoadState.NoAvailableCalendars(emptySnapshot)
 
         val today = now.atZone(zoneId).toLocalDate()
         val month = YearMonth.from(today)
-        val visibleRange = WidgetSnapshotFactory.visibleDateRange(month, firstDayOfWeek)
+        val visibleRange = WidgetSnapshotFactory.visibleDateRange(month, settings.firstDayOfWeek)
+        val lookAheadEnd = now.plus(Duration.ofDays(settings.lookAheadDays.toLong()))
         val eventRange = CalendarQueryRange(
             visibleRange.start.atStartOfDay(zoneId).toInstant(),
             maxOf(
                 visibleRange.endExclusive.atStartOfDay(zoneId).toInstant(),
-                now.plus(agendaLookahead),
+                lookAheadEnd,
             ),
         )
         val events = when (val result = calendarRepository.events(eventRange, selectedIds)) {
@@ -100,11 +83,17 @@ class WidgetDataLoader(
                 return WidgetLoadState.ProviderFailure(result.reason, emptySnapshot)
             }
         }
-        val agendaEnd = now.plus(agendaLookahead)
-        val allDayStart = today.atStartOfDay(ZoneOffset.UTC).toInstant()
         val agendaEvents = CalendarEventProcessor.chronological(events).filter { event ->
-            val cutoff = if (event.isAllDay) allDayStart else now
-            event.endsAt.isAfter(cutoff) && event.startsAt.isBefore(agendaEnd)
+            // All-day events are stored as whole UTC days.
+            val dayZone = if (event.isAllDay) ZoneOffset.UTC else zoneId
+            val start = if (event.isAllDay) today.atStartOfDay(dayZone).toInstant() else now
+            val end = if (settings.showUpcomingDays) {
+                lookAheadEnd
+            } else {
+                today.plusDays(1).atStartOfDay(dayZone).toInstant()
+            }
+            (settings.showAllDayEvents || !event.isAllDay) &&
+                event.endsAt.isAfter(start) && event.startsAt.isBefore(end)
         }
         val indicators = CalendarEventProcessor.dateIndicators(
             events = events,
@@ -115,22 +104,16 @@ class WidgetDataLoader(
         val snapshot = WidgetSnapshotFactory.create(
             month = month,
             today = today,
-            firstDayOfWeek = firstDayOfWeek,
+            firstDayOfWeek = settings.firstDayOfWeek,
             indicators = indicators,
             agendaEvents = agendaEvents,
             now = now,
+            lookAheadDays = settings.lookAheadDays.takeIf { settings.showUpcomingDays },
         )
         return if (agendaEvents.isEmpty()) {
             WidgetLoadState.NoUpcomingEvents(snapshot)
         } else {
             WidgetLoadState.Ready(snapshot)
         }
-    }
-
-    private fun localeFirstDayOfWeek(): DayOfWeek = when (
-        WeekFields.of(Locale.getDefault()).firstDayOfWeek
-    ) {
-        DayOfWeek.SUNDAY -> DayOfWeek.SUNDAY
-        else -> DayOfWeek.MONDAY
     }
 }

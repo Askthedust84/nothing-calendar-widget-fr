@@ -1,17 +1,9 @@
 package com.adioquino.nothingcalendar.widget.render
 
-import androidx.annotation.LayoutRes
-import androidx.annotation.StringRes
-import com.adioquino.nothingcalendar.R
+import com.adioquino.nothingcalendar.widget.month.TodayMonthWidgetProvider
+import com.adioquino.nothingcalendar.widget.today.TodayAgendaWidgetProvider
 
-enum class WidgetKind(
-    @param:LayoutRes val layoutRes: Int,
-    @param:StringRes val titleRes: Int,
-    @param:StringRes val messageRes: Int,
-) {
-    TODAY_AGENDA(
-        R.layout.widget_today_agenda,
-        R.string.widget_today_agenda_name,
-        R.string.widget_agenda_placeholder_message,
-    ),
+enum class WidgetKind(val provider: Class<out BaseWidgetProvider>) {
+    TODAY_AGENDA(TodayAgendaWidgetProvider::class.java),
+    TODAY_MONTH(TodayMonthWidgetProvider::class.java),
 }

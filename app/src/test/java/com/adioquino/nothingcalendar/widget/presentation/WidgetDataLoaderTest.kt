@@ -8,7 +8,9 @@ import com.adioquino.nothingcalendar.calendar.domain.CalendarEvent
 import com.adioquino.nothingcalendar.calendar.domain.CalendarQueryRange
 import com.adioquino.nothingcalendar.calendar.domain.DeviceCalendar
 import com.adioquino.nothingcalendar.calendar.domain.MonthIndicators
+import com.adioquino.nothingcalendar.settings.FakeSettingsRepository
 import com.adioquino.nothingcalendar.settings.SettingsRepository
+import com.adioquino.nothingcalendar.settings.WidgetSettings
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Duration
@@ -22,8 +24,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -69,7 +69,9 @@ class WidgetDataLoaderTest {
         val repository = FakeCalendarRepository(
             calendarsResult = CalendarReadResult.Success(listOf(calendar)),
         )
-        val settings = FakeSettingsRepository(selectedIds = setOf(99))
+        val settings = FakeSettingsRepository(
+            WidgetSettings(setOf(99L), DayOfWeek.MONDAY),
+        )
 
         assertTrue(
             loader(repository, settingsRepository = settings).load() is
@@ -120,7 +122,7 @@ class WidgetDataLoaderTest {
         assertEquals(1, repository.calendarCalls)
         assertEquals(1, repository.eventCalls)
         assertTrue(!repository.eventRanges.single().startsAt.isAfter(now))
-        assertTrue(!repository.eventRanges.single().endsAt.isBefore(now.plus(Duration.ofHours(12))))
+        assertTrue(!repository.eventRanges.single().endsAt.isBefore(now.plus(Duration.ofDays(14))))
         assertEquals(listOf(setOf(1L)), repository.queriedCalendarIds)
     }
 
@@ -174,8 +176,8 @@ class WidgetDataLoaderTest {
             "Ending soon",
         )
         val enteringLater = event(
-            "2026-05-11T01:00:00Z",
-            "2026-05-11T02:00:00Z",
+            "2026-05-24T13:00:00Z",
+            "2026-05-24T14:00:00Z",
             "Entering later",
         )
         val repository = FakeCalendarRepository(
@@ -197,7 +199,9 @@ class WidgetDataLoaderTest {
     fun `calendar visibility and selection changes apply on next refresh`() = runBlocking {
         val second = calendar.copy(id = 2, name = "Second")
         val hidden = calendar.copy(id = 3, name = "Hidden", isVisible = false)
-        val settings = FakeSettingsRepository(selectedIds = setOf(2L))
+        val settings = FakeSettingsRepository(
+            WidgetSettings(setOf(2L), DayOfWeek.MONDAY),
+        )
         val repository = FakeCalendarRepository(
             calendarsResult = CalendarReadResult.Success(listOf(calendar, second, hidden)),
         )
@@ -206,13 +210,70 @@ class WidgetDataLoaderTest {
         loader.load()
         assertEquals(setOf(2L), repository.queriedCalendarIds.last())
 
-        settings.setSelectedCalendarIds(setOf(1L))
+        settings.update { it.copy(selectedCalendarIds = setOf(1L)) }
         loader.load()
         assertEquals(setOf(1L), repository.queriedCalendarIds.last())
 
-        settings.useDefaultCalendarSelection()
+        settings.update { it.copy(selectedCalendarIds = null) }
         loader.load()
         assertEquals(setOf(1L, 2L), repository.queriedCalendarIds.last())
+    }
+
+    @Test
+    fun `look ahead decides how far the agenda reaches`() = runBlocking {
+        val repository = FakeCalendarRepository(
+            calendarsResult = CalendarReadResult.Success(listOf(calendar)),
+            eventsResult = CalendarReadResult.Success(
+                listOf(
+                    event("2026-05-16T09:00:00Z", "2026-05-16T10:00:00Z", "Six days"),
+                    event("2026-05-20T09:00:00Z", "2026-05-20T10:00:00Z", "Ten days"),
+                    event("2026-06-04T09:00:00Z", "2026-06-04T10:00:00Z", "Twenty-five days"),
+                ),
+            ),
+        )
+        for ((days, count) in mapOf(7 to 1, 14 to 2, 30 to 3)) {
+            val agenda = agenda(repository, DEFAULTS.copy(lookAheadDays = days))
+            assertEquals(count, agenda.occurrences.size)
+            assertEquals(days, agenda.lookAheadDays)
+            assertFalse(repository.eventRanges.last().endsAt.isBefore(now.plus(Duration.ofDays(days.toLong()))))
+        }
+    }
+
+    @Test
+    fun `without upcoming days only events touching today remain`() = runBlocking {
+        val zone = ZoneId.of("America/Los_Angeles") // 05:00 on the 10th
+        val today = event("2026-05-11T05:00:00Z", "2026-05-11T09:00:00Z", "Late tonight")
+        val tomorrow = event("2026-05-11T08:00:00Z", "2026-05-11T09:00:00Z", "Tomorrow")
+        val holiday = event("2026-05-10T00:00:00Z", "2026-05-11T00:00:00Z", "Today off")
+            .copy(isAllDay = true)
+        val nextHoliday = event("2026-05-11T00:00:00Z", "2026-05-12T00:00:00Z", "Tomorrow off")
+            .copy(isAllDay = true)
+        val repository = FakeCalendarRepository(
+            calendarsResult = CalendarReadResult.Success(listOf(calendar)),
+            eventsResult = CalendarReadResult.Success(listOf(today, tomorrow, holiday, nextHoliday)),
+        )
+
+        val agenda = agenda(repository, DEFAULTS.copy(showUpcomingDays = false), zone)
+
+        assertEquals(listOf("Today off", "Late tonight"), agenda.occurrences.map { it.title })
+        assertEquals(null, agenda.lookAheadDays)
+    }
+
+    @Test
+    fun `all-day events can be hidden`() = runBlocking {
+        val timed = event("2026-05-10T13:00:00Z", "2026-05-10T14:00:00Z", "Timed")
+        val allDay = event("2026-05-10T00:00:00Z", "2026-05-11T00:00:00Z", "All day")
+            .copy(isAllDay = true)
+        val repository = FakeCalendarRepository(
+            calendarsResult = CalendarReadResult.Success(listOf(calendar)),
+            eventsResult = CalendarReadResult.Success(listOf(timed, allDay)),
+        )
+
+        assertEquals(2, agenda(repository, DEFAULTS).occurrences.size)
+        assertEquals(
+            listOf("Timed"),
+            agenda(repository, DEFAULTS.copy(showAllDayEvents = false)).occurrences.map { it.title },
+        )
     }
 
     @Test
@@ -270,6 +331,13 @@ class WidgetDataLoaderTest {
         assertEquals(20, states.size)
         assertTrue(states.all { it is WidgetLoadState.NoUpcomingEvents })
     }
+
+    private suspend fun agenda(
+        repository: FakeCalendarRepository,
+        settings: WidgetSettings,
+        zoneId: ZoneId = ZoneId.of("UTC"),
+    ) = (loader(repository, FakeSettingsRepository(settings), zoneId = zoneId).load() as
+        WidgetLoadState.Ready).snapshot.agenda
 
     private fun loader(
         repository: FakeCalendarRepository,
@@ -351,32 +419,7 @@ class WidgetDataLoaderTest {
         ): CalendarReadResult<MonthIndicators> = error("Not used by widget loader")
     }
 
-    private class FakeSettingsRepository(
-        selectedIds: Set<Long>? = null,
-        firstDay: DayOfWeek = DayOfWeek.MONDAY,
-    ) : SettingsRepository {
-        private val dynamicColors = MutableStateFlow(true)
-        private val selection = MutableStateFlow(selectedIds)
-        private val weekStart = MutableStateFlow(firstDay)
-
-        override val useDynamicColors: Flow<Boolean> = dynamicColors
-        override val selectedCalendarIds: Flow<Set<Long>?> = selection
-        override val firstDayOfWeek: Flow<DayOfWeek> = weekStart
-
-        override suspend fun setUseDynamicColors(enabled: Boolean) {
-            dynamicColors.value = enabled
-        }
-
-        override suspend fun setSelectedCalendarIds(calendarIds: Set<Long>) {
-            selection.value = calendarIds
-        }
-
-        override suspend fun useDefaultCalendarSelection() {
-            selection.value = null
-        }
-
-        override suspend fun setFirstDayOfWeek(firstDayOfWeek: DayOfWeek) {
-            weekStart.value = firstDayOfWeek
-        }
+    private companion object {
+        val DEFAULTS = WidgetSettings(selectedCalendarIds = null, firstDayOfWeek = DayOfWeek.MONDAY)
     }
 }

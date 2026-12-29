@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="widget_outer_corner_radius">20.5dp</dimen>
-    <dimen name="today_widget_dot">5dp</dimen>
-    <dimen name="today_widget_dot_gap">8dp</dimen>
-    <!-- Space between a chip's edge and its content. Rows use it too, so all dots line up. -->
+    <dimen name="today_widget_bar">3dp</dimen>
+    <!-- Space between a colour bar and its text, in rows and in chips, so all text lines up. -->
     <dimen name="today_widget_chip_inset">7dp</dimen>
-    <dimen name="today_widget_text_inset">20dp</dimen>
+    <dimen name="today_widget_text_inset">10dp</dimen>
     <dimen name="today_widget_chip_spacing">4dp</dimen>
     <dimen name="today_widget_time_gap">8dp</dimen>
+    <dimen name="today_widget_chip_radius">6dp</dimen>
 </resources>

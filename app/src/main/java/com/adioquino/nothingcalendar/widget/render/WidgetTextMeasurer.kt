@@ -19,6 +19,8 @@ class WidgetTextMeasurer(context: Context) {
         ),
     )
 
+    fun titleFont(textSizeSp: Float): Paint.FontMetricsInt = paint(textSizeSp).fontMetricsInt
+
     fun secondaryTextWidthPx(text: String): Float =
         paint(TodayAgendaGeometryPolicy.SECONDARY_TEXT_SIZE_SP).measureText(text)
 

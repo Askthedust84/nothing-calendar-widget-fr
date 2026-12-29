@@ -3,6 +3,7 @@ package com.adioquino.nothingcalendar.widget.presentation
 import com.adioquino.nothingcalendar.calendar.domain.CalendarEvent
 import com.adioquino.nothingcalendar.calendar.domain.CalendarEventProcessor
 import com.adioquino.nothingcalendar.calendar.domain.DayIndicators
+import com.adioquino.nothingcalendar.settings.WidgetSettings
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -57,6 +58,7 @@ object WidgetSnapshotFactory {
         indicators: Map<LocalDate, DayIndicators>,
         agendaEvents: List<CalendarEvent>,
         now: Instant,
+        lookAheadDays: Int? = WidgetSettings.DEFAULT_LOOK_AHEAD_DAYS,
     ): WidgetSnapshot {
         val range = visibleDateRange(month, firstDayOfWeek)
         val cells = List(range.weekCount * COLUMN_COUNT) { index ->
@@ -96,6 +98,7 @@ object WidgetSnapshotFactory {
             agenda = WidgetAgendaState(
                 occurrences = agenda,
                 totalEligibleEvents = agenda.size,
+                lookAheadDays = lookAheadDays,
             ),
             generatedAt = now,
         )

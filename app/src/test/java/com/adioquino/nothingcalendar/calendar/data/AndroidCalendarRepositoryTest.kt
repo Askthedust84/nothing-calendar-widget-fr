@@ -3,7 +3,9 @@ package com.adioquino.nothingcalendar.calendar.data
 import com.adioquino.nothingcalendar.calendar.domain.CalendarEvent
 import com.adioquino.nothingcalendar.calendar.domain.CalendarQueryRange
 import com.adioquino.nothingcalendar.calendar.domain.DeviceCalendar
+import com.adioquino.nothingcalendar.settings.FakeSettingsRepository
 import com.adioquino.nothingcalendar.settings.SettingsRepository
+import com.adioquino.nothingcalendar.settings.WidgetSettings
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Duration
@@ -11,8 +13,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -72,7 +72,9 @@ class AndroidCalendarRepositoryTest {
         val dataSource = FakeCalendarDataSource(
             calendarsResult = ProviderQueryResult.Success(listOf(visibleCalendar, secondCalendar)),
         )
-        val settings = FakeSettingsRepository(selectedIds = setOf(2))
+        val settings = FakeSettingsRepository(
+            WidgetSettings(setOf(2L), DayOfWeek.MONDAY),
+        )
         val repository = repository(dataSource, settings)
 
         repository.upcomingEvents(limit = 5)
@@ -151,30 +153,5 @@ class AndroidCalendarRepositoryTest {
                 },
             )
         }
-    }
-
-    private class FakeSettingsRepository(
-        selectedIds: Set<Long>? = null,
-    ) : SettingsRepository {
-        private val dynamicColors = MutableStateFlow(true)
-        private val selection = MutableStateFlow(selectedIds)
-
-        override val useDynamicColors: Flow<Boolean> = dynamicColors
-        override val selectedCalendarIds: Flow<Set<Long>?> = selection
-        override val firstDayOfWeek: Flow<DayOfWeek> = MutableStateFlow(DayOfWeek.MONDAY)
-
-        override suspend fun setUseDynamicColors(enabled: Boolean) {
-            dynamicColors.value = enabled
-        }
-
-        override suspend fun setSelectedCalendarIds(calendarIds: Set<Long>) {
-            selection.value = calendarIds
-        }
-
-        override suspend fun useDefaultCalendarSelection() {
-            selection.value = null
-        }
-
-        override suspend fun setFirstDayOfWeek(firstDayOfWeek: DayOfWeek) = Unit
     }
 }

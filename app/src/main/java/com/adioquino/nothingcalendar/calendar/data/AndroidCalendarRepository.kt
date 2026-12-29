@@ -87,7 +87,7 @@ class AndroidCalendarRepository(
             }
         }
         val persistedSelection = try {
-            settingsRepository.selectedCalendarIds.first()
+            settingsRepository.widgetSettings.first().selectedCalendarIds
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (_: Exception) {

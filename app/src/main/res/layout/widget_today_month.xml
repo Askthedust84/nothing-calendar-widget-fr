@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_surface"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:id="@+id/today_events_section"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/today_date_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:gravity="bottom"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/today_day_image"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@null"
+                android:tint="@color/today_widget_text_primary"
+                tools:ignore="UseAppTint" />
+
+            <TextView
+                android:id="@+id/today_weekday"
+                style="@style/Widget.NothingCalendar.Text.Weekday"
+                android:layout_marginStart="8dp"
+                tools:text="Thu" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/today_agenda_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/agenda_lines"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/agenda_message"
+                style="@style/Widget.NothingCalendar.Text"
+                android:maxLines="3"
+                android:text="@string/widget_loading_compact" />
+
+            <TextView
+                android:id="@+id/agenda_overflow"
+                style="@style/Widget.NothingCalendar.Text"
+                android:layout_marginStart="@dimen/today_widget_text_inset"
+                android:visibility="gone"
+                tools:text="+2 more" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/month_section"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/today_month"
+            style="@style/Widget.NothingCalendar.Text.Heading"
+            tools:text="November" />
+
+        <LinearLayout
+            android:id="@+id/month_rows"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Controls are black and white: red only marks today and what is happening now. -->
     <style name="Theme.NothingCalendar" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/widget_accent</item>
-        <item name="android:fontFamily">sans</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorBackground">@color/app_background</item>
+        <item name="colorSurface">@color/app_background</item>
+        <item name="colorOnSurface">@color/today_widget_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/today_widget_text_secondary</item>
+        <item name="colorSurfaceContainerHighest">@color/app_divider</item>
+        <item name="colorOutline">@color/today_widget_text_secondary</item>
+        <item name="colorPrimary">@color/today_widget_text_primary</item>
+        <item name="colorOnPrimary">@color/today_widget_card</item>
+        <item name="colorPrimaryContainer">@color/today_widget_card</item>
     </style>
 </resources>
