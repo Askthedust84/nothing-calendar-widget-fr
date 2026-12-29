@@ -4,6 +4,8 @@ import com.adioquino.nothingcalendar.calendar.data.CalendarReadFailure
 import com.adioquino.nothingcalendar.calendar.domain.CalendarEvent
 import com.adioquino.nothingcalendar.widget.agenda.AgendaEventFormatter
 import com.adioquino.nothingcalendar.widget.agenda.AgendaFormatStrings
+import com.adioquino.nothingcalendar.widget.agenda.AgendaLineModel
+import com.adioquino.nothingcalendar.widget.agenda.AgendaRenderModel
 import com.adioquino.nothingcalendar.widget.presentation.WidgetLoadState
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshot
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshotFactory
@@ -29,7 +31,8 @@ class TodayAgendaWidgetPresenterTest {
         datePresenter = TodayDatePresenter(Locale.US, ZoneId.of("UTC")),
         eventFormatter = eventFormatter,
         selectionPolicy = TodayAgendaSelectionPolicy(ZoneId.of("UTC")),
-        timeLabelFormatter = TodayAgendaTimeLabelFormatter(Locale.US, ZoneId.of("UTC"), eventFormatter),
+        headingFormatter = TodayAgendaDayHeadingFormatter(Locale.US, ZoneId.of("UTC"), "Tomorrow"),
+        zoneId = ZoneId.of("UTC"),
     )
 
     @Test
@@ -41,10 +44,10 @@ class TodayAgendaWidgetPresenterTest {
 
         val result = present(WidgetLoadState.Ready(snapshot), 250)
 
-        assertEquals(listOf(2L, 3L), result.agenda.rows.map { it.eventId })
-        assertEquals("Now", result.agenda.rows.first().timeLabel)
-        assertTrue(result.agenda.rows.first().isOngoing)
-        assertEquals(now.plusSeconds(7_200), result.agenda.rows.last().startsAt)
+        assertEquals(listOf(2L, 3L), result.agenda.rows().map { it.eventId })
+        assertEquals("Now", result.agenda.rows().first().timeLabel)
+        assertTrue(result.agenda.rows().first().isOngoing)
+        assertEquals(now.plusSeconds(7_200), result.agenda.rows().last().startsAt)
     }
 
     @Test
@@ -53,7 +56,7 @@ class TodayAgendaWidgetPresenterTest {
 
         val result = present(WidgetLoadState.Ready(snapshot), 250)
 
-        assertEquals("1:00 PM", result.agenda.rows.single().timeLabel)
+        assertEquals("1:00 PM", result.agenda.rows().single().timeLabel)
     }
 
     @Test
@@ -72,8 +75,8 @@ class TodayAgendaWidgetPresenterTest {
 
         val result = present(WidgetLoadState.Ready(snapshot(listOf(allDay))), 250)
 
-        assertEquals(listOf(listOf(8L)), result.agenda.allDayLines.map { line -> line.map { it.eventId } })
-        assertTrue(result.agenda.rows.isEmpty())
+        assertEquals(listOf(listOf(8L)), result.agenda.lines.filterIsInstance<AgendaLineModel.AllDay>().map { line -> line.events.map { it.eventId } })
+        assertTrue(result.agenda.rows().isEmpty())
     }
 
     @Test
@@ -89,9 +92,9 @@ class TodayAgendaWidgetPresenterTest {
 
         states.forEach { (state, expectedStatus) ->
             val result = present(state, 250)
-            assertEquals(TodayDateModel("Nov", "05", "Thu"), result.date)
+            assertEquals(TodayDateModel("November", "Nov", "05", "Thu"), result.date)
             assertEquals(expectedStatus, result.agendaStatus)
-            assertTrue(result.agenda.rows.isEmpty())
+            assertTrue(result.agenda.rows().isEmpty())
         }
     }
 
@@ -102,8 +105,8 @@ class TodayAgendaWidgetPresenterTest {
         val normal = present(WidgetLoadState.Ready(snapshot), 250)
         val compact = present(WidgetLoadState.Ready(snapshot), 220)
 
-        assertEquals(normal.agenda.rows.size, compact.agenda.rows.size)
-        assertEquals(4, compact.agenda.rows.size)
+        assertEquals(normal.agenda.rows().size, compact.agenda.rows().size)
+        assertEquals(4, compact.agenda.rows().size)
     }
 
     @Test
@@ -112,9 +115,10 @@ class TodayAgendaWidgetPresenterTest {
         val narrow = present(state, 250)
         val standard = present(state, 356, heightDp = 182)
 
-        assertEquals(listOf("Fri", "Sat", "Sun", "Mon", "Tue"), narrow.agenda.rows.map { it.timeLabel })
-        assertEquals(6, standard.agenda.rows.size)
-        assertEquals("Fri 12:00 PM", standard.agenda.rows.first().timeLabel)
+        assertEquals(listOf("Tomorrow", "Saturday"), narrow.agenda.headings())
+        assertEquals(listOf("Tomorrow", "Saturday", "Sunday"), standard.agenda.headings())
+        assertEquals(3, standard.agenda.rows().size)
+        assertEquals("12:00 PM", standard.agenda.rows().first().timeLabel)
         assertEquals(0, standard.agenda.hiddenEventCount)
     }
 
@@ -125,10 +129,16 @@ class TodayAgendaWidgetPresenterTest {
             WidgetLoadState.Ready(snapshot((1L..8L).map { event(it, it, it + 1) })), 356, 182,
         )
 
-        assertEquals(6, many.agenda.rows.size)
+        assertEquals(6, many.agenda.rows().size)
         assertEquals(2, many.agenda.hiddenEventCount)
         assertEquals(few.geometry, many.geometry)
     }
+
+    private fun AgendaRenderModel.rows() =
+        lines.filterIsInstance<AgendaLineModel.Event>().map { it.event }
+
+    private fun AgendaRenderModel.headings() =
+        lines.filterIsInstance<AgendaLineModel.Heading>().map { it.label }
 
     private fun present(state: WidgetLoadState, widthDp: Int, heightDp: Int = 110) = presenter.present(
         state = state,

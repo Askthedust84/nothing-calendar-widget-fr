@@ -17,18 +17,8 @@
 
         <TextView
             android:id="@+id/today_weekday"
-            style="@style/Widget.NothingCalendar.Text.Date.Weekday"
+            style="@style/Widget.NothingCalendar.Text.Weekday"
             tools:text="Thu" />
-
-        <TextView
-            android:id="@+id/today_month"
-            style="@style/Widget.NothingCalendar.Text.Date"
-            tools:text="Nov" />
-
-        <FrameLayout
-            android:layout_width="1dp"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
 
         <ImageView
             android:id="@+id/today_day_image"
@@ -38,6 +28,11 @@
             android:scaleType="fitStart"
             android:tint="@color/today_widget_text_primary"
             tools:ignore="UseAppTint" />
+
+        <TextView
+            android:id="@+id/today_month"
+            style="@style/Widget.NothingCalendar.Text"
+            tools:text="November" />
     </LinearLayout>
 
     <LinearLayout
@@ -62,7 +57,7 @@
             android:maxLines="2"
             android:text="@string/widget_loading_compact"
             android:gravity="top"
-            android:textSize="14sp" />
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/agenda_overflow"

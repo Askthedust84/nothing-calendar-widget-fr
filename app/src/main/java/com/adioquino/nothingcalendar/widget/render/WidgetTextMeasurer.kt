@@ -19,8 +19,8 @@ class WidgetTextMeasurer(context: Context) {
         ),
     )
 
-    fun chipTitleWidthPx(title: String): Float =
-        paint(TodayAgendaGeometryPolicy.SECONDARY_TEXT_SIZE_SP).measureText(title)
+    fun secondaryTextWidthPx(text: String): Float =
+        paint(TodayAgendaGeometryPolicy.SECONDARY_TEXT_SIZE_SP).measureText(text)
 
     private fun paint(textSizeSp: Float) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create("sans-serif", Typeface.NORMAL)

@@ -23,7 +23,9 @@ class TodayWidgetPaletteTest {
     }
 
     @Test
-    fun `secondary text is readable on both cards`() {
+    fun `secondary and accent text is readable on both cards`() {
+        assertTrue(contrast(0xFFF04A45.toInt(), dark.card) >= 4.5)
+        assertTrue(contrast(0xFFC8141C.toInt(), light.card) >= 4.5)
         assertTrue(contrast(dark.secondaryText, dark.card) >= 4.5)
         assertTrue(contrast(light.secondaryText, light.card) >= 4.5)
     }

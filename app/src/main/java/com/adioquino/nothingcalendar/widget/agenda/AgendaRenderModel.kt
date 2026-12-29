@@ -3,10 +3,18 @@ package com.adioquino.nothingcalendar.widget.agenda
 import java.time.Instant
 
 data class AgendaRenderModel(
-    val allDayLines: List<List<AgendaRowModel>>,
-    val rows: List<AgendaRowModel>,
+    val lines: List<AgendaLineModel>,
     val hiddenEventCount: Int,
 )
+
+/** One line of the list. Every kind has the same height. */
+sealed interface AgendaLineModel {
+    data class Heading(val label: String) : AgendaLineModel
+
+    data class AllDay(val events: List<AgendaRowModel>) : AgendaLineModel
+
+    data class Event(val event: AgendaRowModel) : AgendaLineModel
+}
 
 data class AgendaRowModel(
     val eventId: Long,

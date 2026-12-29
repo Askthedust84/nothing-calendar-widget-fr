@@ -2,17 +2,20 @@ package com.adioquino.nothingcalendar.widget.today
 
 import com.adioquino.nothingcalendar.widget.agenda.AgendaRenderModel
 import com.adioquino.nothingcalendar.widget.agenda.AgendaEventFormatter
+import com.adioquino.nothingcalendar.widget.agenda.AgendaLineModel
 import com.adioquino.nothingcalendar.widget.agenda.AgendaRowModel
 import com.adioquino.nothingcalendar.widget.presentation.WidgetAgendaOccurrence
 import com.adioquino.nothingcalendar.widget.presentation.WidgetLoadState
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshot
 import java.time.Instant
+import java.time.ZoneId
 
 class TodayAgendaWidgetPresenter(
     private val datePresenter: TodayDatePresenter,
     private val eventFormatter: AgendaEventFormatter,
     private val selectionPolicy: TodayAgendaSelectionPolicy,
-    private val timeLabelFormatter: TodayAgendaTimeLabelFormatter,
+    private val headingFormatter: TodayAgendaDayHeadingFormatter,
+    private val zoneId: ZoneId,
 ) {
     fun present(
         state: WidgetLoadState,
@@ -35,23 +38,29 @@ class TodayAgendaWidgetPresenter(
             val arrangement = TodayAgendaLinePolicy.arrange(
                 candidates = selectionPolicy.candidates(snapshot.agenda.occurrences, now),
                 lineCount = geometry.lineCount,
-                selectionPolicy = selectionPolicy,
+                dateOf = headingFormatter::dateOf,
             )
+            val today = now.atZone(zoneId).toLocalDate()
             AgendaRenderModel(
-                allDayLines = arrangement.allDayLines.map { line ->
-                    line.map { rowModel(it, now, geometry.narrow) }
+                lines = arrangement.lines.map { line ->
+                    when (line) {
+                        is TodayAgendaLine.Heading ->
+                            AgendaLineModel.Heading(headingFormatter.label(line.date, today))
+                        is TodayAgendaLine.AllDay ->
+                            AgendaLineModel.AllDay(line.events.map { rowModel(it, now) })
+                        is TodayAgendaLine.Event ->
+                            AgendaLineModel.Event(rowModel(line.event, now))
+                    }
                 },
-                rows = arrangement.rows.map { rowModel(it, now, geometry.narrow) },
                 hiddenEventCount = arrangement.hiddenTodayCount,
             )
         } else {
-            AgendaRenderModel(allDayLines = emptyList(), rows = emptyList(), hiddenEventCount = 0)
+            AgendaRenderModel(lines = emptyList(), hiddenEventCount = 0)
         }
-        val isEmpty = agenda.allDayLines.isEmpty() && agenda.rows.isEmpty()
         return TodayAgendaRenderModel(
             date = datePresenter.present(now),
             agenda = agenda,
-            agendaStatus = if (status == TodayAgendaStatus.EVENTS && isEmpty) {
+            agendaStatus = if (status == TodayAgendaStatus.EVENTS && agenda.lines.isEmpty()) {
                 TodayAgendaStatus.EMPTY
             } else {
                 status
@@ -60,11 +69,7 @@ class TodayAgendaWidgetPresenter(
         )
     }
 
-    private fun rowModel(
-        occurrence: WidgetAgendaOccurrence,
-        now: Instant,
-        dayOnly: Boolean,
-    ): AgendaRowModel {
+    private fun rowModel(occurrence: WidgetAgendaOccurrence, now: Instant): AgendaRowModel {
         val ongoing = !occurrence.isAllDay &&
             !occurrence.startsAt.isAfter(now) && occurrence.endsAt.isAfter(now)
         val formatted = eventFormatter.format(occurrence, now)
@@ -75,7 +80,7 @@ class TodayAgendaWidgetPresenter(
             timeLabel = if (ongoing) {
                 formatted.temporalLabel
             } else {
-                timeLabelFormatter.label(occurrence, now, dayOnly)
+                eventFormatter.formatTimeOnly(occurrence, now)
             },
             calendarColor = occurrence.calendarColor,
             startsAt = occurrence.startsAt,
