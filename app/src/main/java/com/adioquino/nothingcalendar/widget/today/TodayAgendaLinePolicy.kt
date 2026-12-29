@@ -4,12 +4,26 @@ import com.adioquino.nothingcalendar.widget.presentation.WidgetAgendaOccurrence
 
 /** Decides which events go on the fixed number of lines: today's all-day chips, then timed rows. */
 object TodayAgendaLinePolicy {
+    /** Fills every line with events, giving up the last one for "+N more" if any are hidden. */
     fun arrange(
         candidates: TodayAgendaCandidates,
         lineCount: Int,
         selectionPolicy: TodayAgendaSelectionPolicy,
     ): TodayAgendaArrangement {
-        require(lineCount >= 0) { "Line count must not be negative" }
+        require(lineCount >= 2) { "Need a line for events and one for the hidden count" }
+        val full = fill(candidates, lineCount, selectionPolicy)
+        return if (full.hiddenTodayCount == 0) {
+            full
+        } else {
+            fill(candidates, lineCount - 1, selectionPolicy)
+        }
+    }
+
+    private fun fill(
+        candidates: TodayAgendaCandidates,
+        lineCount: Int,
+        selectionPolicy: TodayAgendaSelectionPolicy,
+    ): TodayAgendaArrangement {
         val (allDay, timedToday) = candidates.today.partition(WidgetAgendaOccurrence::isAllDay)
         // Timed events today keep at least their share of lines; chips take whatever they leave.
         val maxChipLines = if (timedToday.isEmpty()) {

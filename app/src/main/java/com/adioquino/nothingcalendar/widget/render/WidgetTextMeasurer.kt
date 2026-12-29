@@ -17,9 +17,6 @@ class WidgetTextMeasurer(context: Context) {
         secondaryLineHeightDp = lineHeightDp(
             paint(TodayAgendaGeometryPolicy.SECONDARY_TEXT_SIZE_SP),
         ),
-        dateLabelLineHeightDp = lineHeightDp(
-            paint(TodayAgendaGeometryPolicy.DATE_LABEL_TEXT_SIZE_SP),
-        ),
     )
 
     fun chipTitleWidthPx(title: String): Float =

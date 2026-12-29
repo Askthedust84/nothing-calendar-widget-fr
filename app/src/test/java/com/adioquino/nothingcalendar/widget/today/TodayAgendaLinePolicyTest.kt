@@ -21,8 +21,8 @@ class TodayAgendaLinePolicyTest {
         val result = arrange(allDay = 6, timed = 4)
 
         assertEquals(listOf(2, 2), chips(result))
-        assertEquals(3, result.rows.size)
-        assertEquals(3, result.hiddenTodayCount)
+        assertEquals(2, result.rows.size)
+        assertEquals(4, result.hiddenTodayCount)
     }
 
     @Test
@@ -33,8 +33,16 @@ class TodayAgendaLinePolicyTest {
         assertEquals(0, oneTimed.hiddenTodayCount)
 
         val noneTimed = arrange(allDay = 11, timed = 0, future = 3)
-        assertEquals(listOf(2, 2, 2, 2, 2), chips(noneTimed))
-        assertEquals(1, noneTimed.hiddenTodayCount)
+        assertEquals(listOf(2, 2, 2, 2), chips(noneTimed))
+        assertEquals(3, noneTimed.hiddenTodayCount)
+    }
+
+    @Test
+    fun `last line shows an event unless something is hidden`() {
+        assertEquals(5, arrange(allDay = 0, timed = 5).rows.size)
+        val crowded = arrange(allDay = 0, timed = 6)
+        assertEquals(4, crowded.rows.size)
+        assertEquals(2, crowded.hiddenTodayCount)
     }
 
     @Test
@@ -59,13 +67,13 @@ class TodayAgendaLinePolicyTest {
 
     @Test
     fun `every line is used before anything is hidden`() {
-        for (lines in 1..5) for (allDay in 0..12) for (timed in 0..8) {
+        for (lines in 2..8) for (allDay in 0..12) for (timed in 0..8) {
             val result = arrange(allDay, timed, lines = lines)
             val used = result.allDayLines.size + result.rows.size
             val label = "$lines lines, $allDay all-day, $timed timed"
             assertEquals(label, allDay + timed, result.allDayLines.sumOf { it.size } +
                 result.rows.size + result.hiddenTodayCount)
-            if (result.hiddenTodayCount > 0) assertEquals(label, lines, used)
+            if (result.hiddenTodayCount > 0) assertEquals(label, lines - 1, used)
         }
     }
 

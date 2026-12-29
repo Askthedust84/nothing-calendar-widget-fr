@@ -11,7 +11,7 @@ import kotlin.math.ceil
 /** Draws numbers as round dots on a 5x7 grid. */
 object DotMatrixDigits {
     /** White dots on transparent, at least [minWidthDp] wide; the layout tints it for the theme. */
-    fun render(context: Context, text: String, heightDp: Int, minWidthDp: Int): Bitmap {
+    fun render(context: Context, text: String, heightDp: Float, minWidthDp: Int): Bitmap {
         val metrics = context.resources.displayMetrics
         val pitch = heightDp * metrics.density / ROWS
         val dotsWide = text.length * (COLUMNS + 1) - 1
