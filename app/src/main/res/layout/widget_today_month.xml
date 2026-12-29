@@ -20,9 +20,12 @@
             android:id="@+id/today_date_section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:baselineAligned="false"
-            android:gravity="bottom"
-            android:orientation="horizontal">
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/today_weekday"
+                style="@style/Widget.NothingCalendar.Text.Weekday"
+                tools:text="Thu" />
 
             <ImageView
                 android:id="@+id/today_day_image"
@@ -31,12 +34,6 @@
                 android:contentDescription="@null"
                 android:tint="@color/today_widget_text_primary"
                 tools:ignore="UseAppTint" />
-
-            <TextView
-                android:id="@+id/today_weekday"
-                style="@style/Widget.NothingCalendar.Text.Weekday"
-                android:layout_marginStart="8dp"
-                tools:text="Thu" />
         </LinearLayout>
 
         <LinearLayout

@@ -3,7 +3,7 @@
 Two native Android home-screen widgets on a flat card that follows the system light or dark mode. Events carry a bar in their calendar's color, all-day events are tinted chips, and whatever is happening now is marked in red.
 
 - **Today + Upcoming** shows a dot-matrix date beside today's events. Spare rows go to later days, each under a heading such as Tomorrow, Thursday or Jan 15. A taller widget shows more events.
-- **Today + Month** shows today's events with start and end times beside this month's calendar. Once today is over, it shows the next day that has events.
+- **Today + Month** shows today's events with start and end times beside this month's calendar. Later days fill any room left below them, and take over once today is done.
 
 ## Install and add the widget
 
@@ -59,6 +59,6 @@ Create the key once with Android Studio's **Generate Signed Bundle / APK** dialo
 Push a tag matching the app's `versionName` to publish the signed APK to GitHub Releases. Increase `versionCode` for each release so Android recognizes it as an update.
 
 ```bash
-git tag v0.7.0
-git push origin v0.7.0
+git tag v0.7.1
+git push origin v0.7.1
 ```

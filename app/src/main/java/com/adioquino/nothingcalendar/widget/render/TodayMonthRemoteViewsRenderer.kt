@@ -10,9 +10,9 @@ import com.adioquino.nothingcalendar.R
 import com.adioquino.nothingcalendar.widget.agenda.AgendaRowModel
 import com.adioquino.nothingcalendar.widget.month.MonthDayModel
 import com.adioquino.nothingcalendar.widget.month.MonthGridModel
-import com.adioquino.nothingcalendar.widget.month.TodayMonthEventModel
 import com.adioquino.nothingcalendar.widget.month.TodayMonthGeometry
 import com.adioquino.nothingcalendar.widget.month.TodayMonthGeometryPolicy
+import com.adioquino.nothingcalendar.widget.month.TodayMonthLineContent
 import com.adioquino.nothingcalendar.widget.month.TodayMonthRenderModel
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaStatus
 
@@ -28,8 +28,6 @@ class TodayMonthRemoteViewsRenderer(
 
     fun render(views: RemoteViews, model: TodayMonthRenderModel) {
         val geometry = model.geometry
-        val padding = px(geometry.paddingDp)
-        views.setViewPadding(R.id.widget_root, padding, padding, padding, 0)
         renderHeaders(views, model)
         renderGrid(views, model.grid, geometry)
         if (model.status == TodayAgendaStatus.EVENTS) {
@@ -42,19 +40,13 @@ class TodayMonthRemoteViewsRenderer(
         }
     }
 
-    /** The day number, the weekday and the month title all stand on one baseline. */
+    /** Capitals of the weekday and the month title both start on the top margin. */
     private fun renderHeaders(views: RemoteViews, model: TodayMonthRenderModel) {
         val geometry = model.geometry
         val font = textMeasurer.titleFont(geometry.titleTextSizeSp)
-        views.setImageViewBitmap(
-            R.id.today_day_image,
-            DotMatrixDigits.render(
-                context, model.date.day, geometry.headerHeightDp.toFloat(), minWidthDp = 0,
-            ),
-        )
-        views.setContentDescription(R.id.today_day_image, model.date.day)
-        views.setViewPadding(R.id.today_day_image, 0, 0, 0, font.descent)
-        val aboveText = (px(geometry.headerHeightDp) + font.ascent).coerceAtLeast(0)
+        val baseline = px(geometry.paddingDp + geometry.titleCapHeightDp)
+        val titleTop = (baseline + font.ascent).coerceAtLeast(0)
+        val titleBottom = titleTop - font.ascent + font.descent
         views.setTextViewText(R.id.today_weekday, model.date.weekday)
         views.setTextViewText(R.id.today_month, model.date.month)
         for (viewId in intArrayOf(R.id.today_weekday, R.id.today_month)) {
@@ -62,50 +54,47 @@ class TodayMonthRemoteViewsRenderer(
                 viewId, TypedValue.COMPLEX_UNIT_SP, geometry.titleTextSizeSp,
             )
         }
-        views.setViewPadding(R.id.today_weekday, 0, aboveText, 0, 0)
-        // The title starts where the first column's letter does.
-        val letterWidth = textMeasurer.secondaryTextWidthPx(model.grid.weekdays.first())
-        val columnWidth = geometry.columnWidthDp * density / model.grid.weekdays.size
-        val inset = ((columnWidth - letterWidth) / 2f).toInt().coerceAtLeast(0)
-        views.setViewPadding(
-            R.id.today_month, if (rtl) 0 else inset, aboveText, if (rtl) inset else 0, 0,
+        views.setImageViewBitmap(
+            R.id.today_day_image,
+            DotMatrixDigits.render(context, model.date.day, geometry.dayHeightDp, minWidthDp = 0),
         )
-        // The gap is split between the two columns, which keeps them the same width.
+        views.setContentDescription(R.id.today_day_image, model.date.day)
+
+        val padding = px(geometry.paddingDp)
         val halfGap = px(geometry.columnGapDp / 2f)
-        views.setViewPadding(
-            R.id.today_events_section, if (rtl) halfGap else 0, 0, if (rtl) 0 else halfGap, 0,
+        val overhang = px(geometry.gridOverhangDp)
+        setPadding(views, R.id.widget_root, 0, 0, 0)
+        setPadding(views, R.id.today_events_section, padding, 0, halfGap)
+        setPadding(views, R.id.today_weekday, 0, titleTop, 0)
+        val dayTop = px(geometry.dayTopDp)
+        val dayBottom = dayTop + px(geometry.dayHeightDp)
+        setPadding(views, R.id.today_day_image, 0, (dayTop - titleBottom).coerceAtLeast(0), 0)
+        setPadding(views, R.id.today_agenda_section, 0, px(geometry.listTopDp) - dayBottom, 0)
+        setPadding(
+            views, R.id.month_section,
+            (halfGap - overhang).coerceAtLeast(0), 0, (padding - overhang).coerceAtLeast(0),
         )
-        views.setViewPadding(
-            R.id.month_section, if (rtl) 0 else halfGap, 0, if (rtl) halfGap else 0, 0,
-        )
-        views.setViewPadding(
-            R.id.today_agenda_section, 0,
-            (px(geometry.headerGapDp) - font.descent).coerceAtLeast(0), 0, 0,
-        )
-        views.setViewPadding(
-            R.id.month_rows, 0, (px(geometry.gridGapDp) - font.descent).coerceAtLeast(0), 0, 0,
+        setPadding(views, R.id.today_month, overhang, titleTop, 0)
+        setPadding(
+            views, R.id.month_rows, 0, (px(geometry.rowsTopDp) - titleBottom).coerceAtLeast(0), 0,
         )
     }
 
+    private fun setPadding(views: RemoteViews, viewId: Int, start: Int, top: Int, end: Int) =
+        views.setViewPadding(viewId, if (rtl) end else start, top, if (rtl) start else end, 0)
+
     private fun renderEvents(views: RemoteViews, model: TodayMonthRenderModel) {
-        val geometry = model.geometry
-        val gap = px(geometry.itemHeights.gapDp)
         views.setViewVisibility(R.id.agenda_message, View.GONE)
         views.removeAllViews(R.id.agenda_lines)
-        model.heading?.let { label ->
-            val heading = RemoteViews(context.packageName, R.layout.widget_today_agenda_heading)
-            heading.setTextViewText(R.id.agenda_heading, label)
-            heading.setTextViewTextSize(
-                R.id.agenda_heading, TypedValue.COMPLEX_UNIT_SP, geometry.titleTextSizeSp,
-            )
-            heading.setViewPadding(R.id.agenda_line, 0, 0, 0, gap)
-            views.addView(R.id.agenda_lines, heading)
-        }
-        model.events.forEachIndexed { index, event ->
-            val top = if (index == 0) 0 else gap
+        model.lines.forEach { line ->
+            val top = px(line.gapDp)
             views.addView(
                 R.id.agenda_lines,
-                if (event.isAllDay) chip(event.row, top) else eventBlock(event, geometry, top),
+                when (val content = line.content) {
+                    is TodayMonthLineContent.Heading -> heading(content.label, model.geometry, top)
+                    is TodayMonthLineContent.AllDay -> chip(content.event, top)
+                    is TodayMonthLineContent.Event -> event(content, model.geometry, top)
+                },
             )
         }
         val hasOverflow = model.hiddenEventCount > 0
@@ -115,17 +104,32 @@ class TodayMonthRemoteViewsRenderer(
                 R.id.agenda_overflow,
                 context.getString(R.string.widget_more_events, model.hiddenEventCount),
             )
-            views.setViewPadding(R.id.agenda_overflow, 0, gap, 0, 0)
+            setPadding(views, R.id.agenda_overflow, 0, px(model.overflowGapDp), 0)
         }
     }
 
-    private fun eventBlock(
-        event: TodayMonthEventModel,
+    private fun heading(label: String, geometry: TodayMonthGeometry, top: Int): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_today_agenda_heading)
+        views.setViewPadding(R.id.agenda_line, 0, top, 0, 0)
+        views.setTextViewText(R.id.agenda_heading, label)
+        views.setTextViewTextSize(
+            R.id.agenda_heading, TypedValue.COMPLEX_UNIT_SP, geometry.titleTextSizeSp,
+        )
+        return views
+    }
+
+    private fun event(
+        content: TodayMonthLineContent.Event,
         geometry: TodayMonthGeometry,
         top: Int,
     ): RemoteViews {
-        val row = event.row
-        val views = RemoteViews(context.packageName, R.layout.widget_today_month_event)
+        val row = content.event
+        val layout = if (content.detailed) {
+            R.layout.widget_today_month_event
+        } else {
+            R.layout.widget_today_agenda_row
+        }
+        val views = RemoteViews(context.packageName, layout)
         views.setViewPadding(R.id.agenda_line, 0, top, 0, 0)
         views.setTextViewText(R.id.agenda_title, row.title)
         views.setTextViewTextSize(
@@ -197,7 +201,7 @@ class TodayMonthRemoteViewsRenderer(
     ) {
         row.setTextViewText(viewId, day.label)
         // Rows too short for a circle around the number get a red number instead.
-        val circle = if (day.isToday) todayCircle(geometry.rowHeightDp) else null
+        val circle = if (day.isToday) todayCircle(geometry) else null
         setTextColor(
             row,
             viewId,
@@ -211,9 +215,11 @@ class TodayMonthRemoteViewsRenderer(
         if (circle != null) row.setInt(viewId, "setBackgroundResource", circle)
     }
 
-    private fun todayCircle(rowHeightDp: Float): Int? = when {
-        rowHeightDp >= 17f -> R.drawable.today_widget_circle_large
-        rowHeightDp >= 14f -> R.drawable.today_widget_circle_medium
+    private fun todayCircle(geometry: TodayMonthGeometry): Int? = when {
+        geometry.rowTextSizeDp > 12f && geometry.rowHeightDp >= 20f ->
+            R.drawable.today_widget_circle_xlarge
+        geometry.rowHeightDp >= 17f -> R.drawable.today_widget_circle_large
+        geometry.rowHeightDp >= 14f -> R.drawable.today_widget_circle_medium
         else -> null
     }
 

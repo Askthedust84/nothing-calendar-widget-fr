@@ -14,6 +14,7 @@ import com.adioquino.nothingcalendar.widget.today.TodayDatePresenter
 import com.adioquino.nothingcalendar.widget.today.agendaStatus
 import com.adioquino.nothingcalendar.widget.today.snapshotOr
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 class TodayMonthWidgetPresenter(
@@ -54,15 +55,22 @@ class TodayMonthWidgetPresenter(
                 dateOf = headingFormatter::dateOf,
             )
         } else {
-            TodayMonthEvents(date = null, events = emptyList(), hiddenCount = 0)
+            TodayMonthEvents()
         }
         return TodayMonthRenderModel(
             date = datePresenter.present(now),
             grid = grid,
-            heading = events.date?.let { headingFormatter.label(it, today) },
-            events = events.events.map { rowModel(it, now) },
+            lines = events.items.mapIndexed { index, item ->
+                TodayMonthLineModel(
+                    content = content(item, today, now),
+                    gapDp = TodayMonthEventPolicy.gapDp(
+                        events.items.getOrNull(index - 1), item, events.extraGapDp,
+                    ),
+                )
+            },
             hiddenEventCount = events.hiddenCount,
-            status = if (status == TodayAgendaStatus.EVENTS && events.events.isEmpty()) {
+            overflowGapDp = TodayMonthEventPolicy.ITEM_GAP_DP + events.extraGapDp,
+            status = if (status == TodayAgendaStatus.EVENTS && events.items.isEmpty()) {
                 TodayAgendaStatus.EMPTY
             } else {
                 status
@@ -72,38 +80,56 @@ class TodayMonthWidgetPresenter(
         )
     }
 
-    private fun rowModel(occurrence: WidgetAgendaOccurrence, now: Instant): TodayMonthEventModel {
-        val ongoing = !occurrence.isAllDay &&
-            !occurrence.startsAt.isAfter(now) && occurrence.endsAt.isAfter(now)
-        return TodayMonthEventModel(
-            row = AgendaRowModel(
-                eventId = occurrence.eventId,
-                occurrenceId = occurrence.occurrenceId,
-                title = eventFormatter.format(occurrence, now).title,
-                timeLabel = when {
-                    occurrence.isAllDay -> ""
-                    ongoing -> eventFormatter.formatEnd(occurrence, now)
-                    else -> eventFormatter.formatRange(occurrence)
-                },
-                calendarColor = occurrence.calendarColor,
-                startsAt = occurrence.startsAt,
-                endsAt = occurrence.endsAt,
-                isOngoing = ongoing,
-            ),
-            isAllDay = occurrence.isAllDay,
-        )
+    private fun content(item: TodayMonthItem, today: LocalDate, now: Instant) = when (item) {
+        is TodayMonthItem.Heading ->
+            TodayMonthLineContent.Heading(headingFormatter.label(item.date, today))
+        is TodayMonthItem.AllDay ->
+            TodayMonthLineContent.AllDay(rowModel(item.event, now, timeLabel = ""))
+        is TodayMonthItem.Event -> {
+            val event = item.event
+            val timeLabel = when {
+                !item.detailed -> eventFormatter.formatTimeOnly(event, now)
+                event.isOngoingAt(now) -> eventFormatter.formatEnd(event, now)
+                else -> eventFormatter.formatRange(event)
+            }
+            TodayMonthLineContent.Event(rowModel(event, now, timeLabel), item.detailed)
+        }
     }
+
+    private fun rowModel(occurrence: WidgetAgendaOccurrence, now: Instant, timeLabel: String) =
+        AgendaRowModel(
+            eventId = occurrence.eventId,
+            occurrenceId = occurrence.occurrenceId,
+            title = eventFormatter.format(occurrence, now).title,
+            timeLabel = timeLabel,
+            calendarColor = occurrence.calendarColor,
+            startsAt = occurrence.startsAt,
+            endsAt = occurrence.endsAt,
+            isOngoing = !occurrence.isAllDay && occurrence.isOngoingAt(now),
+        )
+
+    private fun WidgetAgendaOccurrence.isOngoingAt(now: Instant) =
+        !startsAt.isAfter(now) && endsAt.isAfter(now)
 }
 
 data class TodayMonthRenderModel(
     val date: TodayDateModel,
     val grid: MonthGridModel,
-    val heading: String?,
-    val events: List<TodayMonthEventModel>,
+    val lines: List<TodayMonthLineModel>,
     val hiddenEventCount: Int,
+    val overflowGapDp: Float,
     val status: TodayAgendaStatus,
     val lookAheadDays: Int?,
     val geometry: TodayMonthGeometry,
 )
 
-data class TodayMonthEventModel(val row: AgendaRowModel, val isAllDay: Boolean)
+data class TodayMonthLineModel(val content: TodayMonthLineContent, val gapDp: Float)
+
+sealed interface TodayMonthLineContent {
+    data class Heading(val label: String) : TodayMonthLineContent
+
+    data class AllDay(val event: AgendaRowModel) : TodayMonthLineContent
+
+    /** [detailed] events show start and end below the title, others the start beside it. */
+    data class Event(val event: AgendaRowModel, val detailed: Boolean) : TodayMonthLineContent
+}
