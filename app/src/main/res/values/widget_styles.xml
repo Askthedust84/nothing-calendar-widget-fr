@@ -9,13 +9,13 @@
         <item name="android:includeFontPadding">false</item>
         <item name="android:maxLines">1</item>
         <item name="android:textColor">@color/today_widget_text_secondary</item>
-        <item name="android:textSize">11sp</item>
+        <item name="android:textSize">9.5sp</item>
     </style>
 
     <style name="Widget.NothingCalendar.Text.Weekday">
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textColor">@color/today_widget_accent</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">13.5sp</item>
     </style>
 
     <style name="Widget.NothingCalendar.Text.Title">
@@ -27,7 +27,7 @@
     <style name="Widget.NothingCalendar.Text.Heading">
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textColor">@color/today_widget_text_primary</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">13.5sp</item>
     </style>
 
     <style name="Widget.NothingCalendar.Text.Now">

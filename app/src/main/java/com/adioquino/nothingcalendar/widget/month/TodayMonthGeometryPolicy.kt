@@ -63,7 +63,7 @@ object TodayMonthGeometryPolicy {
                 eventDp = (lineMetrics.titleLineHeightDp + lineMetrics.secondaryLineHeightDp)
                     .toFloat(),
                 lineDp = lineMetrics.titleLineHeightDp.toFloat(),
-                chipDp = lineMetrics.secondaryLineHeightDp + CHIP_PADDING_DP,
+                chipDp = lineMetrics.titleLineHeightDp + CHIP_PADDING_DP,
                 overflowDp = lineMetrics.secondaryLineHeightDp.toFloat(),
             ),
             rowsTopDp = paddingDp + (titleCapHeightDp + rowHeightDp) / 2f,
@@ -73,7 +73,7 @@ object TodayMonthGeometryPolicy {
         )
     }
 
-    const val CHIP_PADDING_DP = 6f
+    const val CHIP_PADDING_DP = 4f
     const val CAP_HEIGHT_RATIO = 0.711f
     private const val DAYS_PER_WEEK = 7
     private const val SHORT_HEIGHT_DP = 130

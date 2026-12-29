@@ -92,7 +92,7 @@ class TodayMonthRemoteViewsRenderer(
                 R.id.agenda_lines,
                 when (val content = line.content) {
                     is TodayMonthLineContent.Heading -> heading(content.label, model.geometry, top)
-                    is TodayMonthLineContent.AllDay -> chip(content.event, top)
+                    is TodayMonthLineContent.AllDay -> chip(content.event, model.geometry, top)
                     is TodayMonthLineContent.Event -> event(content, model.geometry, top)
                 },
             )
@@ -149,10 +149,13 @@ class TodayMonthRemoteViewsRenderer(
         return views
     }
 
-    private fun chip(row: AgendaRowModel, top: Int): RemoteViews {
+    private fun chip(row: AgendaRowModel, geometry: TodayMonthGeometry, top: Int): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_today_agenda_chips)
         views.setViewPadding(R.id.agenda_line, 0, top, 0, 0)
         views.setTextViewText(R.id.all_day_title_0, row.title)
+        views.setTextViewTextSize(
+            R.id.all_day_title_0, TypedValue.COMPLEX_UNIT_SP, geometry.titleTextSizeSp,
+        )
         val inset = context.resources.getDimensionPixelSize(R.dimen.today_widget_chip_inset)
         val vertical = px(TodayMonthGeometryPolicy.CHIP_PADDING_DP / 2f)
         views.setViewPadding(R.id.all_day_content_0, inset, vertical, inset, vertical)

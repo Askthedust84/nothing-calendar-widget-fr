@@ -52,8 +52,8 @@ class TodayMonthGeometryPolicyTest {
         availableWidthDp = width,
         availableHeightDp = height,
         fontScale = scale,
-        titleTextSizeSp = 13f,
-        lineMetrics = TodayAgendaLineMetrics((16 * scale).toInt(), (13 * scale).toInt()),
+        titleTextSizeSp = 13.5f,
+        lineMetrics = TodayAgendaLineMetrics((16 * scale).toInt(), (12 * scale).toInt()),
         weekCount = weeks,
     )
 }

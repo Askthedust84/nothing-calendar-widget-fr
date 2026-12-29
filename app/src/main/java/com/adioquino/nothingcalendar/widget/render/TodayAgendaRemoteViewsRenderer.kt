@@ -166,6 +166,9 @@ class TodayAgendaRemoteViewsRenderer(
             views.setViewVisibility(chipId, if (event == null) View.GONE else View.VISIBLE)
             if (event == null) return@forEachIndexed
             views.setTextViewText(CHIP_TITLE_IDS[index], event.title)
+            views.setTextViewTextSize(
+                CHIP_TITLE_IDS[index], TypedValue.COMPLEX_UNIT_SP, geometry.titleTextSizeSp,
+            )
             colors.setBar(views, CHIP_BAR_IDS[index], event.calendarColor)
             colors.setChip(views, CHIP_BACKGROUND_IDS[index], event.calendarColor)
             views.setOnClickPendingIntent(chipId, eventIntent(event))
@@ -174,7 +177,7 @@ class TodayAgendaRemoteViewsRenderer(
             val inset = resources.getDimensionPixelSize(R.dimen.today_widget_chip_inset)
             val vertical = px(
                 (spacing.pitchDp - geometry.chipGapDp -
-                    geometry.lineMetrics.secondaryLineHeightDp) / 2f,
+                    geometry.lineMetrics.titleLineHeightDp) / 2f,
             ).coerceAtLeast(0)
             CHIP_CONTENT_IDS.forEach { setViewPadding(it, inset, vertical, inset, vertical) }
         }
@@ -182,8 +185,8 @@ class TodayAgendaRemoteViewsRenderer(
             val between = resources.getDimension(R.dimen.today_widget_chip_spacing)
             val (first, second) = AllDayChipWidthPolicy.split(
                 availableWidth = geometry.listWidthDp * density - between,
-                firstNatural = chipNaturalWidthPx(events[0].title),
-                secondNatural = chipNaturalWidthPx(events[1].title),
+                firstNatural = chipNaturalWidthPx(events[0].title, geometry.titleTextSizeSp),
+                secondNatural = chipNaturalWidthPx(events[1].title, geometry.titleTextSizeSp),
             )
             views.setViewLayoutWidth(CHIP_IDS[0], first, TypedValue.COMPLEX_UNIT_PX)
             views.setViewLayoutWidth(CHIP_IDS[1], second, TypedValue.COMPLEX_UNIT_PX)
@@ -191,8 +194,8 @@ class TodayAgendaRemoteViewsRenderer(
         return views
     }
 
-    private fun chipNaturalWidthPx(title: String): Float =
-        textMeasurer.secondaryTextWidthPx(title) +
+    private fun chipNaturalWidthPx(title: String, textSizeSp: Float): Float =
+        textMeasurer.titleTextWidthPx(title, textSizeSp) +
             resources.getDimension(R.dimen.today_widget_chip_inset) * 2 +
             resources.getDimension(R.dimen.today_widget_bar)
 
