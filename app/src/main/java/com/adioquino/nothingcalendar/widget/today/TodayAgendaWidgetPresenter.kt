@@ -1,14 +1,18 @@
 package com.adioquino.nothingcalendar.widget.today
 
 import com.adioquino.nothingcalendar.widget.agenda.AgendaRenderModel
-import com.adioquino.nothingcalendar.widget.agenda.AgendaWidgetPresenter
+import com.adioquino.nothingcalendar.widget.agenda.AgendaEventFormatter
+import com.adioquino.nothingcalendar.widget.agenda.AgendaRowModel
+import com.adioquino.nothingcalendar.widget.presentation.WidgetAgendaOccurrence
 import com.adioquino.nothingcalendar.widget.presentation.WidgetLoadState
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshot
 import java.time.Instant
 
 class TodayAgendaWidgetPresenter(
     private val datePresenter: TodayDatePresenter,
-    private val agendaPresenter: AgendaWidgetPresenter,
+    private val eventFormatter: AgendaEventFormatter,
+    private val selectionPolicy: TodayAgendaSelectionPolicy,
+    private val timeLabelFormatter: TodayAgendaTimeLabelFormatter,
 ) {
     fun present(
         state: WidgetLoadState,
@@ -17,40 +21,66 @@ class TodayAgendaWidgetPresenter(
         availableWidthDp: Int,
         availableHeightDp: Int,
         fontScale: Float,
+        lineMetrics: TodayAgendaLineMetrics? = null,
     ): TodayAgendaRenderModel {
         val snapshot = state.snapshotOr(loadingSnapshot)
         val status = state.agendaStatus()
-        var resolvedCapacity = TodayAgendaCapacityPolicy.calculate(
+        val geometry = TodayAgendaGeometryPolicy.calculate(
             availableWidthDp = availableWidthDp,
             availableHeightDp = availableHeightDp,
             fontScale = fontScale,
-            eligibleEventCount = 0,
+            lineMetrics = lineMetrics,
         )
         val agenda = if (status == TodayAgendaStatus.EVENTS) {
-            agendaPresenter.presentWithCapacity(
-                occurrences = snapshot.agenda.occurrences,
-                now = now,
-            ) { eligibleCount ->
-                resolvedCapacity = TodayAgendaCapacityPolicy.calculate(
-                    availableWidthDp = availableWidthDp,
-                    availableHeightDp = availableHeightDp,
-                    fontScale = fontScale,
-                    eligibleEventCount = eligibleCount,
-                )
-                resolvedCapacity.asAgendaCapacity()
-            }
+            val arrangement = TodayAgendaLinePolicy.arrange(
+                candidates = selectionPolicy.candidates(snapshot.agenda.occurrences, now),
+                lineCount = geometry.lineCount,
+                selectionPolicy = selectionPolicy,
+            )
+            AgendaRenderModel(
+                allDayLines = arrangement.allDayLines.map { line ->
+                    line.map { rowModel(it, now, geometry.narrow) }
+                },
+                rows = arrangement.rows.map { rowModel(it, now, geometry.narrow) },
+                hiddenEventCount = arrangement.hiddenTodayCount,
+            )
         } else {
-            emptyAgenda()
+            AgendaRenderModel(allDayLines = emptyList(), rows = emptyList(), hiddenEventCount = 0)
         }
+        val isEmpty = agenda.allDayLines.isEmpty() && agenda.rows.isEmpty()
         return TodayAgendaRenderModel(
             date = datePresenter.present(now),
             agenda = agenda,
-            agendaStatus = if (status == TodayAgendaStatus.EVENTS && agenda.totalEligibleEvents == 0) {
+            agendaStatus = if (status == TodayAgendaStatus.EVENTS && isEmpty) {
                 TodayAgendaStatus.EMPTY
             } else {
                 status
             },
-            capacity = resolvedCapacity,
+            geometry = geometry,
+        )
+    }
+
+    private fun rowModel(
+        occurrence: WidgetAgendaOccurrence,
+        now: Instant,
+        dayOnly: Boolean,
+    ): AgendaRowModel {
+        val ongoing = !occurrence.isAllDay &&
+            !occurrence.startsAt.isAfter(now) && occurrence.endsAt.isAfter(now)
+        val formatted = eventFormatter.format(occurrence, now)
+        return AgendaRowModel(
+            eventId = occurrence.eventId,
+            occurrenceId = occurrence.occurrenceId,
+            title = formatted.title,
+            timeLabel = if (ongoing) {
+                formatted.temporalLabel
+            } else {
+                timeLabelFormatter.label(occurrence, now, dayOnly)
+            },
+            calendarColor = occurrence.calendarColor,
+            startsAt = occurrence.startsAt,
+            endsAt = occurrence.endsAt,
+            isOngoing = ongoing,
         )
     }
 
@@ -71,20 +101,13 @@ class TodayAgendaWidgetPresenter(
         is WidgetLoadState.NoAvailableCalendars -> TodayAgendaStatus.NO_CALENDARS
         is WidgetLoadState.ProviderFailure -> TodayAgendaStatus.PROVIDER_FAILURE
     }
-
-    private fun emptyAgenda() = AgendaRenderModel(
-        rows = emptyList(),
-        totalEligibleEvents = 0,
-        hiddenEventCount = 0,
-        showOverflow = false,
-    )
 }
 
 data class TodayAgendaRenderModel(
     val date: TodayDateModel,
     val agenda: AgendaRenderModel,
     val agendaStatus: TodayAgendaStatus,
-    val capacity: TodayAgendaCapacity,
+    val geometry: TodayAgendaGeometry,
 )
 
 enum class TodayAgendaStatus {

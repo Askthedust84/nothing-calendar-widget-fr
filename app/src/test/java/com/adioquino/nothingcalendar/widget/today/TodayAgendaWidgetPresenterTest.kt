@@ -4,7 +4,6 @@ import com.adioquino.nothingcalendar.calendar.data.CalendarReadFailure
 import com.adioquino.nothingcalendar.calendar.domain.CalendarEvent
 import com.adioquino.nothingcalendar.widget.agenda.AgendaEventFormatter
 import com.adioquino.nothingcalendar.widget.agenda.AgendaFormatStrings
-import com.adioquino.nothingcalendar.widget.agenda.AgendaWidgetPresenter
 import com.adioquino.nothingcalendar.widget.presentation.WidgetLoadState
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshot
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshotFactory
@@ -15,23 +14,22 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.util.Locale
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TodayAgendaWidgetPresenterTest {
     private val now = Instant.parse("2026-11-05T12:00:00Z")
+    private val eventFormatter = AgendaEventFormatter(
+        locale = Locale.US,
+        zoneId = ZoneId.of("UTC"),
+        use24HourTime = false,
+        strings = AgendaFormatStrings("All day", "Now", "Untitled event"),
+    )
     private val presenter = TodayAgendaWidgetPresenter(
         datePresenter = TodayDatePresenter(Locale.US, ZoneId.of("UTC")),
-        agendaPresenter = AgendaWidgetPresenter(
-            AgendaEventFormatter(
-                locale = Locale.US,
-                zoneId = ZoneId.of("UTC"),
-                use24HourTime = false,
-                strings = AgendaFormatStrings("ALL DAY", "NOW", "Untitled event"),
-                includeEndTime = true,
-            ),
-        ),
+        eventFormatter = eventFormatter,
+        selectionPolicy = TodayAgendaSelectionPolicy(ZoneId.of("UTC")),
+        timeLabelFormatter = TodayAgendaTimeLabelFormatter(Locale.US, ZoneId.of("UTC"), eventFormatter),
     )
 
     @Test
@@ -44,21 +42,22 @@ class TodayAgendaWidgetPresenterTest {
         val result = present(WidgetLoadState.Ready(snapshot), 250)
 
         assertEquals(listOf(2L, 3L), result.agenda.rows.map { it.eventId })
-        assertEquals("NOW", result.agenda.rows.first().temporalLabel)
+        assertEquals("Now", result.agenda.rows.first().timeLabel)
+        assertTrue(result.agenda.rows.first().isOngoing)
         assertEquals(now.plusSeconds(7_200), result.agenda.rows.last().startsAt)
     }
 
     @Test
-    fun `timed events include compact start and end time`() {
+    fun `timed events show their start time`() {
         val snapshot = snapshot(listOf(event(1, 1, 2)))
 
         val result = present(WidgetLoadState.Ready(snapshot), 250)
 
-        assertEquals("1:00–2:00 PM", result.agenda.rows.single().temporalLabel)
+        assertEquals("1:00 PM", result.agenda.rows.single().timeLabel)
     }
 
     @Test
-    fun `all-day multi-day event retains all-day semantics`() {
+    fun `multi-day all-day event is a chip today`() {
         val allDay = CalendarEvent(
             eventId = 8,
             originalEventId = null,
@@ -73,7 +72,8 @@ class TodayAgendaWidgetPresenterTest {
 
         val result = present(WidgetLoadState.Ready(snapshot(listOf(allDay))), 250)
 
-        assertEquals("ALL DAY", result.agenda.rows.single().temporalLabel)
+        assertEquals(listOf(listOf(8L)), result.agenda.allDayLines.map { line -> line.map { it.eventId } })
+        assertTrue(result.agenda.rows.isEmpty())
     }
 
     @Test
@@ -89,30 +89,52 @@ class TodayAgendaWidgetPresenterTest {
 
         states.forEach { (state, expectedStatus) ->
             val result = present(state, 250)
-            assertEquals(TodayDateModel("NOV", "05", "THU"), result.date)
+            assertEquals(TodayDateModel("Nov", "05", "Thu"), result.date)
             assertEquals(expectedStatus, result.agendaStatus)
             assertTrue(result.agenda.rows.isEmpty())
         }
     }
 
     @Test
-    fun `multiple widget widths do not leak capacity state`() {
+    fun `multiple widget widths calculate capacity independently`() {
         val snapshot = snapshot((1L..4L).map { event(it, it, it + 1) })
 
         val normal = present(WidgetLoadState.Ready(snapshot), 250)
         val compact = present(WidgetLoadState.Ready(snapshot), 220)
 
-        assertNotEquals(normal.agenda.rows.size, compact.agenda.rows.size)
-        assertEquals(3, normal.agenda.rows.size)
-        assertEquals(2, compact.agenda.rows.size)
+        assertEquals(normal.agenda.rows.size, compact.agenda.rows.size)
+        assertEquals(4, compact.agenda.rows.size)
     }
 
-    private fun present(state: WidgetLoadState, widthDp: Int) = presenter.present(
+    @Test
+    fun `fills spare lines with later days`() {
+        val state = WidgetLoadState.Ready(snapshot((1L..6L).map { event(it, it * 24, it * 24 + 1) }))
+        val narrow = present(state, 250)
+        val standard = present(state, 356, heightDp = 182)
+
+        assertEquals(listOf("Fri", "Sat", "Sun", "Mon"), narrow.agenda.rows.map { it.timeLabel })
+        assertEquals(5, standard.agenda.rows.size)
+        assertEquals("Fri 12:00 PM", standard.agenda.rows.first().timeLabel)
+        assertEquals(0, standard.agenda.hiddenEventCount)
+    }
+
+    @Test
+    fun `hidden events never change the line positions`() {
+        val few = present(WidgetLoadState.Ready(snapshot(listOf(event(1, 1, 2)))), 356, 182)
+        val many = present(
+            WidgetLoadState.Ready(snapshot((1L..8L).map { event(it, it, it + 1) })), 356, 182,
+        )
+
+        assertEquals(3, many.agenda.hiddenEventCount)
+        assertEquals(few.geometry, many.geometry)
+    }
+
+    private fun present(state: WidgetLoadState, widthDp: Int, heightDp: Int = 110) = presenter.present(
         state = state,
         loadingSnapshot = snapshot(emptyList()),
         now = now,
         availableWidthDp = widthDp,
-        availableHeightDp = 110,
+        availableHeightDp = heightDp,
         fontScale = 1f,
     )
 

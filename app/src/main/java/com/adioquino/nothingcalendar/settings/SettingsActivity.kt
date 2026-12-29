@@ -40,6 +40,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        WidgetRefreshRequester.refreshTodayAgenda(applicationContext, redrawOnly = true)
         updatePermissionUi()
     }
 

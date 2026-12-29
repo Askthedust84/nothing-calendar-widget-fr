@@ -1,6 +1,7 @@
 package com.adioquino.nothingcalendar.widget.today
 
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -12,11 +13,16 @@ class TodayDatePresenter(
     fun present(instant: Instant): TodayDateModel {
         val date = instant.atZone(zoneId).toLocalDate()
         return TodayDateModel(
-            month = date.format(DateTimeFormatter.ofPattern("MMM", locale)).uppercase(locale),
-            day = date.format(DateTimeFormatter.ofPattern("dd", locale)),
-            weekday = date.format(DateTimeFormatter.ofPattern("EEE", locale)).uppercase(locale),
+            month = date.label("MMM"),
+            // Always ASCII digits: the day is drawn from dot patterns, not a font.
+            day = date.dayOfMonth.toString().padStart(2, '0'),
+            weekday = date.label("EEE"),
         )
     }
+
+    private fun LocalDate.label(pattern: String): String =
+        format(DateTimeFormatter.ofPattern(pattern, locale))
+            .replaceFirstChar { it.titlecase(locale) }
 }
 
 data class TodayDateModel(
