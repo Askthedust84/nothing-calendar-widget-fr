@@ -10,8 +10,8 @@ android {
         applicationId = "com.adioquino.nothingcalendar"
         minSdk = 29
         targetSdk = 37
-        versionCode = 15
-        versionName = "0.6.2"
+        versionCode = 16
+        versionName = "0.6.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
