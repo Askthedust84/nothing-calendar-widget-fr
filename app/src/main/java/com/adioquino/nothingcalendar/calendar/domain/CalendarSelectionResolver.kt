@@ -14,4 +14,16 @@ object CalendarSelectionResolver {
                 .map(DeviceCalendar::id)
                 .toSet()
     }
+
+    /** The selection to store after switching one calendar; null when it is the default again. */
+    fun withCalendar(
+        calendars: List<DeviceCalendar>,
+        persistedSelection: Set<Long>?,
+        calendarId: Long,
+        selected: Boolean,
+    ): Set<Long>? {
+        val current = resolve(calendars, persistedSelection)
+        val updated = if (selected) current + calendarId else current - calendarId
+        return updated.takeIf { it != resolve(calendars, persistedSelection = null) }
+    }
 }

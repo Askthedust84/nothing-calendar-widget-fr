@@ -36,7 +36,7 @@ class TodayMonthWidgetRenderingEngine(
         }
     }
 
-    internal fun createViews(size: WidgetSize, state: WidgetLoadState, now: Instant): RemoteViews {
+    override fun createViews(size: WidgetSize, state: WidgetLoadState, now: Instant): RemoteViews {
         val zoneId = ZoneId.systemDefault()
         val locale = Locale.getDefault()
         val textMeasurer = WidgetTextMeasurer(context)

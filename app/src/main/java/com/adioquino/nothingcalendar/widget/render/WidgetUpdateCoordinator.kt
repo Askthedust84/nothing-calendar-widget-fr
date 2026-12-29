@@ -73,10 +73,7 @@ object WidgetUpdateCoordinator {
     ) = scope.launch(Dispatchers.IO) {
         try {
             val appContext = context.applicationContext
-            val renderer = when (kind) {
-                WidgetKind.TODAY_AGENDA -> TodayAgendaWidgetRenderingEngine(appContext)
-                WidgetKind.TODAY_MONTH -> TodayMonthWidgetRenderingEngine(appContext)
-            }
+            val renderer = WidgetRenderingEngine.create(appContext, kind)
             if (appWidgetIds.isEmpty()) {
                 return@launch
             }

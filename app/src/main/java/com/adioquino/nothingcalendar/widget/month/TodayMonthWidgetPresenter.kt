@@ -67,6 +67,7 @@ class TodayMonthWidgetPresenter(
             } else {
                 status
             },
+            lookAheadDays = snapshot.agenda.lookAheadDays,
             geometry = geometry,
         )
     }
@@ -101,6 +102,7 @@ data class TodayMonthRenderModel(
     val events: List<TodayMonthEventModel>,
     val hiddenEventCount: Int,
     val status: TodayAgendaStatus,
+    val lookAheadDays: Int?,
     val geometry: TodayMonthGeometry,
 )
 

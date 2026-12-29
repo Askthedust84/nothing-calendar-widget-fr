@@ -35,6 +35,8 @@ data class WidgetEventIndicators(
 data class WidgetAgendaState(
     val occurrences: List<WidgetAgendaOccurrence>,
     val totalEligibleEvents: Int,
+    /** Null when only today is shown. */
+    val lookAheadDays: Int?,
 )
 
 data class WidgetAgendaOccurrence(

@@ -5,17 +5,11 @@ import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
 import com.adioquino.nothingcalendar.widget.render.WidgetRefreshRequester
-import com.google.android.material.color.DynamicColors
 
 class NothingCalendarApplication : Application() {
     private val handler = Handler(Looper.getMainLooper())
     private val redrawWidgets = Runnable {
         WidgetRefreshRequester.refreshAll(this, redrawOnly = true)
-    }
-
-    override fun onCreate() {
-        super.onCreate()
-        DynamicColors.applyToActivitiesIfAvailable(this)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

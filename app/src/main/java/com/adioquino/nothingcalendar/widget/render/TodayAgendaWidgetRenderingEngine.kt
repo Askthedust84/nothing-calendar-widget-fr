@@ -36,7 +36,7 @@ class TodayAgendaWidgetRenderingEngine(
         }
     }
 
-    internal fun createViews(size: WidgetSize, state: WidgetLoadState, now: Instant): RemoteViews {
+    override fun createViews(size: WidgetSize, state: WidgetLoadState, now: Instant): RemoteViews {
         val zoneId = ZoneId.systemDefault()
         val locale = Locale.getDefault()
         val textMeasurer = WidgetTextMeasurer(context)
@@ -81,7 +81,8 @@ class TodayAgendaWidgetRenderingEngine(
             if (model.agendaStatus == TodayAgendaStatus.EVENTS) {
                 renderer.renderEvents(this, model.agenda, model.geometry)
             } else {
-                renderer.renderMessage(this, model.agendaStatus.message(context), model.geometry)
+                val message = model.agendaStatus.message(context, model.lookAheadDays)
+                renderer.renderMessage(this, message, model.geometry)
             }
         }
     }

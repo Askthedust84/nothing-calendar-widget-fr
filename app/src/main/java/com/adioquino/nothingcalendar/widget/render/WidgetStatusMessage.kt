@@ -4,8 +4,15 @@ import android.content.Context
 import com.adioquino.nothingcalendar.R
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaStatus
 
-internal fun TodayAgendaStatus.message(context: Context): String = when (this) {
-    TodayAgendaStatus.EMPTY -> context.getString(R.string.widget_today_agenda_empty)
+/** [lookAheadDays] is null when only today is shown. */
+internal fun TodayAgendaStatus.message(context: Context, lookAheadDays: Int?): String = when (this) {
+    TodayAgendaStatus.EMPTY -> if (lookAheadDays == null) {
+        context.getString(R.string.widget_empty_today)
+    } else {
+        context.resources.getQuantityString(
+            R.plurals.widget_empty_days, lookAheadDays, lookAheadDays,
+        )
+    }
     TodayAgendaStatus.LOADING -> context.getString(R.string.widget_loading_compact)
     TodayAgendaStatus.PERMISSION_DENIED -> {
         context.getString(R.string.widget_calendar_access_required)

@@ -23,6 +23,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".settings.WidgetSettingsActivity"
+            android:exported="false"
+            android:label="@string/widget_settings"
+            android:parentActivityName=".settings.SettingsActivity" />
+
         <receiver
             android:name=".widget.today.TodayAgendaWidgetProvider"
             android:exported="true"

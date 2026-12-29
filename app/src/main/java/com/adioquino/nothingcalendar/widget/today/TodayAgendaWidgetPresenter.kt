@@ -65,6 +65,7 @@ class TodayAgendaWidgetPresenter(
             } else {
                 status
             },
+            lookAheadDays = snapshot.agenda.lookAheadDays,
             geometry = geometry,
         )
     }
@@ -112,6 +113,7 @@ data class TodayAgendaRenderModel(
     val date: TodayDateModel,
     val agenda: AgendaRenderModel,
     val agendaStatus: TodayAgendaStatus,
+    val lookAheadDays: Int?,
     val geometry: TodayAgendaGeometry,
 )
 

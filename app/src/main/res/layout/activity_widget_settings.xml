@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/screen"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="24dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/back"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="-8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/back"
+                android:src="@drawable/ic_back" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:accessibilityHeading="true"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/widget_settings"
+                android:textColor="@color/today_widget_text_primary"
+                android:textSize="20sp" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/App.Section"
+            android:text="@string/calendars" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/App.Card">
+
+            <LinearLayout
+                android:id="@+id/calendar_list"
+                style="@style/App.Rows" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            style="@style/App.Section"
+            android:text="@string/events" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/App.Card">
+
+            <LinearLayout style="@style/App.Rows">
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/upcoming_days"
+                    style="@style/App.Switch" />
+
+                <LinearLayout
+                    android:id="@+id/look_ahead_row"
+                    style="@style/App.Row.Choice">
+
+                    <TextView
+                        style="@style/App.RowText"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:text="@string/look_ahead" />
+
+                    <RadioGroup
+                        android:id="@+id/look_ahead"
+                        style="@style/App.Segments"
+                        android:contentDescription="@string/look_ahead">
+
+                        <RadioButton
+                            android:id="@+id/look_ahead_7"
+                            style="@style/App.Segment" />
+
+                        <RadioButton
+                            android:id="@+id/look_ahead_14"
+                            style="@style/App.Segment" />
+
+                        <RadioButton
+                            android:id="@+id/look_ahead_30"
+                            style="@style/App.Segment" />
+                    </RadioGroup>
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/all_day_events"
+                    style="@style/App.Switch" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            style="@style/App.Section"
+            android:text="@string/calendar" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/App.Card">
+
+            <LinearLayout style="@style/App.Rows">
+                <LinearLayout
+                    android:id="@+id/week_start_row"
+                    style="@style/App.Row.Choice">
+
+                    <TextView
+                        style="@style/App.RowText"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:text="@string/week_starts_on" />
+
+                    <RadioGroup
+                        android:id="@+id/week_start"
+                        style="@style/App.Segments"
+                        android:contentDescription="@string/week_starts_on">
+
+                        <RadioButton
+                            android:id="@+id/week_start_sunday"
+                            style="@style/App.Segment"
+                            android:text="@string/sunday" />
+
+                        <RadioButton
+                            android:id="@+id/week_start_monday"
+                            style="@style/App.Segment"
+                            android:text="@string/monday" />
+                    </RadioGroup>
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            style="@style/App.Section"
+            android:text="@string/about" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/App.Card">
+
+            <LinearLayout style="@style/App.Rows">
+                <TextView
+                    android:id="@+id/version"
+                    style="@style/App.Row" />
+
+                <TextView
+                    android:id="@+id/source_code"
+                    style="@style/App.Row.Link" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</ScrollView>

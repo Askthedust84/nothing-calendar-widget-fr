@@ -30,6 +30,26 @@ class CalendarSelectionResolverTest {
         assertEquals(emptySet<Long>(), CalendarSelectionResolver.resolve(calendars, emptySet()))
     }
 
+    @Test
+    fun `switching a calendar starts from the default selection`() {
+        assertEquals(
+            setOf(1L, 2L),
+            CalendarSelectionResolver.withCalendar(calendars, null, calendarId = 2, selected = true),
+        )
+        assertEquals(
+            emptySet<Long>(),
+            CalendarSelectionResolver.withCalendar(calendars, null, calendarId = 1, selected = false),
+        )
+    }
+
+    @Test
+    fun `switching back to the default forgets the selection`() {
+        assertEquals(
+            null,
+            CalendarSelectionResolver.withCalendar(calendars, setOf(1, 2), calendarId = 2, selected = false),
+        )
+    }
+
     private fun calendar(id: Long, visible: Boolean, synced: Boolean) = DeviceCalendar(
         id = id,
         name = "Calendar $id",

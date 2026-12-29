@@ -38,7 +38,7 @@ class TodayMonthRemoteViewsRenderer(
             views.removeAllViews(R.id.agenda_lines)
             views.setViewVisibility(R.id.agenda_overflow, View.GONE)
             views.setViewVisibility(R.id.agenda_message, View.VISIBLE)
-            views.setTextViewText(R.id.agenda_message, model.status.message(context))
+            views.setTextViewText(R.id.agenda_message, model.status.message(context, model.lookAheadDays))
         }
     }
 
