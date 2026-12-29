@@ -2,7 +2,11 @@ package com.adioquino.nothingcalendar.widget.month
 
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaLineMetrics
 
-/** Sizes for the Today + Month widget: a header over events on one side and a month on the other. */
+/**
+ * Sizes for the Today + Month widget. The weekday and the month title share the top margin. The
+ * month spreads evenly from there down to the bottom margin; the date and the events on the other
+ * side don't depend on it, so they stay in place from month to month.
+ */
 object TodayMonthGeometryPolicy {
     fun calculate(
         availableWidthDp: Int,
@@ -15,77 +19,98 @@ object TodayMonthGeometryPolicy {
         require(weekCount > 0) { "A month has at least one week" }
         val short = availableHeightDp < SHORT_HEIGHT_DP
         val paddingDp = if (short) 10 else 16
-        val headerHeightDp = if (short) 16 else 22
-        val headerGapDp = if (short) 6 else 10
-        val gridGapDp = if (short) 4 else 6
-        val columnGapDp = if (short) 12 else 16
-        val contentHeightDp = (availableHeightDp - paddingDp * 2 - headerHeightDp).coerceAtLeast(0)
+        val titleCapHeightDp = titleTextSizeSp * fontScale * CAP_HEIGHT_RATIO
 
-        val listHeightDp = (contentHeightDp - headerGapDp).coerceAtLeast(0)
-        val eventHeightDp = lineMetrics.titleLineHeightDp + lineMetrics.secondaryLineHeightDp
-        val eventCount =
-            ((listHeightDp + MIN_ITEM_GAP_DP) / (eventHeightDp + MIN_ITEM_GAP_DP)).coerceAtLeast(1)
-        val itemGapDp = if (eventCount == 1) {
-            MIN_ITEM_GAP_DP.toFloat()
-        } else {
-            ((listHeightDp - eventHeightDp * eventCount) / (eventCount - 1f))
-                .coerceIn(MIN_ITEM_GAP_DP.toFloat(), MAX_ITEM_GAP_DP)
+        // From the middle of the title to the middle of the last week: the letters and the weeks.
+        fun rowHeight(textSizeDp: Float) = (
+            (availableHeightDp - paddingDp * 2 -
+                (titleCapHeightDp + textSizeDp * CAP_HEIGHT_RATIO) / 2f) / (weekCount + 1)
+            ).coerceAtLeast(1f)
+        val approximateRowHeightDp = rowHeight(ROW_TEXT_SIZE)
+        val rowTextSizeDp = minOf(
+            (ROW_TEXT_SIZE + (approximateRowHeightDp - ROOMY_ROW_HEIGHT_DP) * ROW_TEXT_GROWTH)
+                .coerceIn(ROW_TEXT_SIZE, MAX_ROW_TEXT_SIZE) * fontScale,
+            approximateRowHeightDp * if (short) SHORT_ROW_TEXT_RATIO else ROW_TEXT_RATIO,
+        )
+        val rowHeightDp = rowHeight(rowTextSizeDp)
+
+        // The grid reaches past its column so that the dates, not the cells, end on its edges.
+        val dateWidthDp = rowTextSizeDp * TWO_DIGIT_WIDTH_RATIO
+        fun gridOverhang(columnGapDp: Float): Float {
+            val columnWidthDp = (availableWidthDp - paddingDp * 2 - columnGapDp) / 2f
+            val cellWidthDp = (columnWidthDp - dateWidthDp) / (DAYS_PER_WEEK - 1)
+            return ((cellWidthDp - dateWidthDp) / 2f).coerceIn(0f, paddingDp.toFloat())
         }
+        val baseGapDp = if (short) 12f else 16f
+        val columnGapDp = maxOf(baseGapDp, gridOverhang(baseGapDp) * 2)
 
-        // One row of weekday letters, then the weeks.
-        val rowHeightDp = ((contentHeightDp - gridGapDp).toFloat() / (weekCount + 1))
-            .coerceIn(1f, MAX_ROW_HEIGHT_DP)
-        val textRatio = if (short) SHORT_ROW_TEXT_RATIO else ROW_TEXT_RATIO
+        val dayTopDp = paddingDp + titleCapHeightDp + if (short) 6f else 9f
+        val dayHeightDp = (availableHeightDp * DAY_HEIGHT_RATIO)
+            .coerceIn(MIN_DAY_HEIGHT_DP, MAX_DAY_HEIGHT_DP)
+        val listTopDp = dayTopDp + dayHeightDp + if (short) 6f else 8f
+        // Only the space under the letters of the last line may reach into the bottom margin.
+        val listHeightDp = availableHeightDp - paddingDp + DESCENT_DP - listTopDp
         return TodayMonthGeometry(
             paddingDp = paddingDp,
             columnGapDp = columnGapDp,
-            columnWidthDp = ((availableWidthDp - paddingDp * 2 - columnGapDp) / 2f)
-                .coerceAtLeast(0f),
-            headerHeightDp = headerHeightDp,
-            headerGapDp = headerGapDp,
-            gridGapDp = gridGapDp,
             titleTextSizeSp = titleTextSizeSp,
+            titleCapHeightDp = titleCapHeightDp,
+            dayTopDp = dayTopDp,
+            dayHeightDp = dayHeightDp,
+            listTopDp = listTopDp,
+            listHeightDp = listHeightDp.coerceAtLeast(0f),
             itemHeights = TodayMonthItemHeights(
-                eventDp = eventHeightDp.toFloat(),
+                eventDp = (lineMetrics.titleLineHeightDp + lineMetrics.secondaryLineHeightDp)
+                    .toFloat(),
+                lineDp = lineMetrics.titleLineHeightDp.toFloat(),
                 chipDp = lineMetrics.secondaryLineHeightDp + CHIP_PADDING_DP,
-                headingDp = lineMetrics.titleLineHeightDp.toFloat(),
                 overflowDp = lineMetrics.secondaryLineHeightDp.toFloat(),
-                gapDp = itemGapDp,
             ),
-            listHeightDp = listHeightDp.toFloat(),
+            rowsTopDp = paddingDp + (titleCapHeightDp + rowHeightDp) / 2f,
             rowHeightDp = rowHeightDp,
-            rowTextSizeDp = minOf(ROW_TEXT_SIZE * fontScale, rowHeightDp * textRatio),
+            rowTextSizeDp = rowTextSizeDp,
+            gridOverhangDp = gridOverhang(columnGapDp),
         )
     }
 
     const val CHIP_PADDING_DP = 6f
+    const val CAP_HEIGHT_RATIO = 0.711f
+    private const val DAYS_PER_WEEK = 7
     private const val SHORT_HEIGHT_DP = 130
-    private const val MIN_ITEM_GAP_DP = 5
-    private const val MAX_ITEM_GAP_DP = 12f
-    private const val MAX_ROW_HEIGHT_DP = 28f
+    private const val DESCENT_DP = 3f
+    private const val DAY_HEIGHT_RATIO = 0.166f
+    private const val MIN_DAY_HEIGHT_DP = 18f
+    private const val MAX_DAY_HEIGHT_DP = 40f
     private const val ROW_TEXT_SIZE = 11f
+    private const val MAX_ROW_TEXT_SIZE = 14f
+    private const val ROOMY_ROW_HEIGHT_DP = 22f
+    private const val ROW_TEXT_GROWTH = 0.2f
     private const val ROW_TEXT_RATIO = 0.7f
-    private const val SHORT_ROW_TEXT_RATIO = 0.85f
+    private const val SHORT_ROW_TEXT_RATIO = 0.8f
+    private const val TWO_DIGIT_WIDTH_RATIO = 1.123f
 }
 
 data class TodayMonthGeometry(
     val paddingDp: Int,
-    val columnGapDp: Int,
-    val columnWidthDp: Float,
-    val headerHeightDp: Int,
-    val headerGapDp: Int,
-    val gridGapDp: Int,
+    val columnGapDp: Float,
     val titleTextSizeSp: Float,
-    val itemHeights: TodayMonthItemHeights,
+    val titleCapHeightDp: Float,
+    val dayTopDp: Float,
+    val dayHeightDp: Float,
+    val listTopDp: Float,
     val listHeightDp: Float,
+    val itemHeights: TodayMonthItemHeights,
+    val rowsTopDp: Float,
     val rowHeightDp: Float,
     val rowTextSizeDp: Float,
+    val gridOverhangDp: Float,
 )
 
 data class TodayMonthItemHeights(
+    /** Title over start and end time. */
     val eventDp: Float,
+    /** A heading, or a title with its time beside it. */
+    val lineDp: Float,
     val chipDp: Float,
-    val headingDp: Float,
     val overflowDp: Float,
-    val gapDp: Float,
 )

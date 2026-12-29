@@ -3,7 +3,7 @@
 Two native Android home-screen widgets on a flat card that follows the system light or dark mode. Events carry a bar in their calendar's color, all-day events are tinted chips, and whatever is happening now is marked in red.
 
 - **Today + Upcoming** shows a dot-matrix date beside today's events. Spare rows go to later days, each under a heading such as Tomorrow, Thursday or Jan 15. A taller widget shows more events.
-- **Today + Month** shows today's events with start and end times beside this month's calendar. Once today is over, it shows the next day that has events.
+- **Today + Month** shows today's events with start and end times beside this month's calendar. Later days fill any room left below them, and take over once today is done.
 
 ## Install and add the widget
 
