@@ -73,17 +73,10 @@ class TodayAgendaSelectionPolicy(
 
     companion object {
         val LOOKAHEAD: Duration = Duration.ofDays(14)
-        const val MAX_EVENT_ROWS = 4
     }
 }
 
 data class TodayAgendaCandidates(
     val today: List<WidgetAgendaOccurrence>,
     val future: List<WidgetAgendaOccurrence>,
-) {
-    val displayCandidateCount: Int
-        get() = minOf(
-            TodayAgendaSelectionPolicy.MAX_EVENT_ROWS,
-            today.size + future.size,
-        )
-}
+)

@@ -15,6 +15,8 @@ class RestrictedRemoteViewsProbeTest {
         val host = instrumentation.context
         listOf(
             R.layout.widget_today_agenda,
+            R.layout.widget_today_agenda_row,
+            R.layout.widget_today_agenda_chips,
         ).forEach { layout ->
             RemoteViews(target.packageName, layout).apply(host, null)
         }

@@ -58,7 +58,7 @@ object WidgetUpdateCoordinator {
         reuseSnapshot = true,
     )
 
-    fun recolor(
+    fun redraw(
         context: Context,
         manager: AppWidgetManager,
         ids: IntArray,

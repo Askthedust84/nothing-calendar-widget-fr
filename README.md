@@ -1,6 +1,6 @@
 # Nothing Calendar
 
-Today + Agenda is a native Android home-screen widget with a dot-matrix date and a dark palette tinted with the phone's selected Material You colors. It displays up to four readable events. Ongoing and upcoming events from today take priority, then the widget fills spare rows with upcoming events within 14 days.
+Today + Agenda is a native Android home-screen widget with a dot-matrix date on a flat card that follows the system light or dark mode. Each event is marked with its calendar's color. The widget shows up to five lines, depending on its height and the system text size. Today's all-day events sit at the top as tinted chips, two to a line. Ongoing and upcoming events from today take priority, then the widget fills spare rows with upcoming events within 14 days.
 
 ## Install and add the widget
 
@@ -10,7 +10,7 @@ Today + Agenda is a native Android home-screen widget with a dot-matrix date and
 
 The requested size is four columns by two rows. Actual dimensions depend on the launcher. Tap the date to open the calendar or tap an event to open that occurrence. The app reads calendar data without editing it.
 
-The widget refreshes on calendar and time changes and when Android reports new home-screen wallpaper colors. Android also schedules periodic widget updates. When system colors are unavailable, the widget uses the home-screen wallpaper colors or its default dark palette.
+The widget refreshes on calendar and time changes. Android also schedules periodic widget updates. On Android 12 and newer, chip widths follow the length of the event names; on older versions, paired chips are the same width.
 
 ## Build and test
 
@@ -21,11 +21,7 @@ Use JDK 25, Android SDK 37, and an Android 10 (API 29) or newer device or emulat
 ./gradlew connectedDebugAndroidTest
 ```
 
-Verify the widget picker, wallpaper changes, row fit at larger system text sizes, and event taps on the target launcher.
-
-## Fonts
-
-The bundled [Doto](https://github.com/oliverlalan/Doto) font is licensed under the SIL Open Font License 1.1. The license is included in `app/src/main/res/raw/doto_ofl.txt`.
+Verify the widget picker, light and dark mode, row fit at larger system text sizes, and event taps on the target launcher.
 
 ## GitHub APK releases
 

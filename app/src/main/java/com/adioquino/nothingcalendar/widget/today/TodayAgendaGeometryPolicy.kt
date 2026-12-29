@@ -1,136 +1,106 @@
 package com.adioquino.nothingcalendar.widget.today
 
 import kotlin.math.ceil
-import kotlin.math.floor
+import kotlin.math.roundToInt
 
+/**
+ * Sizes for the Today + Agenda widget. Everything here depends only on widget size and text size,
+ * never on the events, so rows stay in the same place whatever the calendar holds.
+ */
 object TodayAgendaGeometryPolicy {
     fun calculate(
         availableWidthDp: Int,
         availableHeightDp: Int,
         fontScale: Float,
-        eligibleEventCount: Int,
-        todayEventCount: Int = eligibleEventCount,
         lineMetrics: TodayAgendaLineMetrics? = null,
-        groupHeadingCount: Int = if (eligibleEventCount > 0) 1 else 0,
     ): TodayAgendaGeometry {
         require(availableWidthDp >= 0) { "Available width must not be negative" }
         require(availableHeightDp >= 0) { "Available height must not be negative" }
         require(fontScale > 0f) { "Font scale must be positive" }
-        require(eligibleEventCount >= 0) { "Event count must not be negative" }
-        require(todayEventCount >= 0) { "Today event count must not be negative" }
-        require(groupHeadingCount in 0..eligibleEventCount) {
-            "Group heading count must be between zero and event count"
-        }
 
-        val compact = availableWidthDp < COMPACT_WIDTH_DP || fontScale >= 1.3f
-        val outerPaddingDp = if (compact) 4 else 6
-        val titleTextSizeSp = TITLE_TEXT_SIZE_SP
-        val metadataTextSizeSp = METADATA_TEXT_SIZE_SP
-        val titleLineHeightDp = lineMetrics?.titleLineHeightDp
-            ?: lineHeight(titleTextSizeSp, fontScale, TITLE_LINE_HEIGHT_RATIO)
-        val metadataLineHeightDp = lineMetrics?.metadataLineHeightDp
-            ?: lineHeight(metadataTextSizeSp, fontScale, METADATA_LINE_HEIGHT_RATIO)
-        val contentHeightDp = titleLineHeightDp + INTERLINE_GAP_DP + metadataLineHeightDp
-        val minimumRowHeightDp = contentHeightDp + ROW_VERTICAL_PADDING_DP * 2
-        val headerHeightDp = lineMetrics?.headerLineHeightDp
-            ?: lineHeight(HEADER_TEXT_SIZE_SP, fontScale, METADATA_LINE_HEIGHT_RATIO)
-        val overflowHeightDp = lineHeight(OVERFLOW_TEXT_SIZE_SP, fontScale, METADATA_LINE_HEIGHT_RATIO)
-        val innerHeightDp = (availableHeightDp - outerPaddingDp * 2).coerceAtLeast(0)
-        val headingsHeightDp = headerHeightDp * groupHeadingCount
-        val rowsAreaHeightDp = (innerHeightDp - headingsHeightDp).coerceAtLeast(0)
-        val fittingRows = floor(rowsAreaHeightDp / minimumRowHeightDp.toDouble())
-            .toInt()
-            .coerceIn(0, MAX_EVENT_ROWS)
+        val narrow = isNarrow(availableWidthDp)
+        val paddingDp = if (availableHeightDp < SHORT_HEIGHT_DP) 10 else 16
+        val titleTextSizeSp = titleTextSizeSp(availableWidthDp)
+        val metrics = lineMetrics ?: TodayAgendaLineMetrics(
+            titleLineHeightDp = lineHeight(titleTextSizeSp, fontScale),
+            secondaryLineHeightDp = lineHeight(SECONDARY_TEXT_SIZE_SP, fontScale),
+            dateLabelLineHeightDp = lineHeight(DATE_LABEL_TEXT_SIZE_SP, fontScale),
+        )
+        val innerHeightDp = (availableHeightDp - paddingDp * 2).coerceAtLeast(0)
+        // The "+N more" line is always reserved, so rows do not move when it appears.
+        val linesHeightDp = (innerHeightDp - metrics.secondaryLineHeightDp).coerceAtLeast(0)
+        val lineCount = (linesHeightDp / (metrics.titleLineHeightDp + MIN_LINE_GAP_DP))
+            .coerceIn(1, MAX_LINES)
+        val linePitchDp = minOf((MAX_LINE_PITCH_DP * fontScale).roundToInt(), linesHeightDp / lineCount)
+            .coerceAtLeast(1)
 
-        var visibleRows = minOf(fittingRows, eligibleEventCount)
-        var hiddenToday = (todayEventCount - visibleRows).coerceAtLeast(0)
-        if (
-            hiddenToday > 0 &&
-            rowsAreaHeightDp - visibleRows * minimumRowHeightDp < overflowHeightDp
-        ) {
-            visibleRows = (visibleRows - 1).coerceAtLeast(0)
-            hiddenToday = (todayEventCount - visibleRows).coerceAtLeast(0)
-        }
-        val showOverflow = hiddenToday > 0 &&
-            rowsAreaHeightDp - visibleRows * minimumRowHeightDp >= overflowHeightDp
-        val reservedOverflowHeightDp = if (showOverflow) overflowHeightDp else 0
-        val distributableHeightDp = (
-            rowsAreaHeightDp - reservedOverflowHeightDp
-        ).coerceAtLeast(0)
-        val rowHeightDp = if (visibleRows == 0) {
-            minimumRowHeightDp
-        } else {
-            (distributableHeightDp / visibleRows)
-                .coerceIn(minimumRowHeightDp, minimumRowHeightDp + MAX_ROW_EXPANSION_DP)
-        }
-        val groupHeightDp = headingsHeightDp +
-            visibleRows * rowHeightDp + reservedOverflowHeightDp
+        val dateColumnWidthDp = if (narrow) 56 else 80
+        val columnGapDp = if (narrow) 7 else 10
+        val dateTopInsetDp = ((linePitchDp - metrics.dateLabelLineHeightDp) / 2).coerceAtLeast(0)
+        val dayHeightDp = minOf(
+            if (narrow) 35 else 50,
+            innerHeightDp - dateTopInsetDp - metrics.dateLabelLineHeightDp * 2 - MIN_LINE_GAP_DP,
+        ).coerceAtLeast(MIN_DAY_HEIGHT_DP)
 
         return TodayAgendaGeometry(
-            compact = compact,
-            outerPaddingDp = outerPaddingDp,
-            headerHeightDp = headerHeightDp,
-            groupHeadingCount = groupHeadingCount,
+            narrow = narrow,
+            paddingDp = paddingDp,
             titleTextSizeSp = titleTextSizeSp,
-            metadataTextSizeSp = metadataTextSizeSp,
-            titleLineHeightDp = titleLineHeightDp,
-            metadataLineHeightDp = metadataLineHeightDp,
-            minimumRowHeightDp = minimumRowHeightDp,
-            rowHeightDp = rowHeightDp,
-            indicatorHeightDp = contentHeightDp,
-            overflowHeightDp = overflowHeightDp,
-            visibleEventRows = visibleRows,
-            showOverflow = showOverflow,
-            hiddenEventCount = if (showOverflow) hiddenToday else 0,
-            groupHeightDp = groupHeightDp,
-            innerHeightDp = innerHeightDp,
+            lineMetrics = metrics,
+            lineCount = lineCount,
+            linePitchDp = linePitchDp,
+            chipGapDp = if (linePitchDp < COMFORTABLE_PITCH_DP) 2 else 4,
+            dateColumnWidthDp = dateColumnWidthDp,
+            dateTopInsetDp = dateTopInsetDp,
+            dayHeightDp = dayHeightDp,
+            columnGapDp = columnGapDp,
+            listWidthDp = (availableWidthDp - paddingDp * 2 - dateColumnWidthDp - columnGapDp)
+                .coerceAtLeast(0),
         )
     }
 
-    private fun lineHeight(textSizeSp: Float, fontScale: Float, ratio: Float): Int =
-        ceil(textSizeSp * fontScale * ratio).toInt().coerceAtLeast(1)
+    fun titleTextSizeSp(availableWidthDp: Int): Float = if (isNarrow(availableWidthDp)) 13f else 14f
 
-    const val HEADER_TEXT_SIZE_SP = 6f
-    const val TITLE_TEXT_SIZE_SP = 9f
-    const val METADATA_TEXT_SIZE_SP = 7f
-    const val MAX_EVENT_ROWS = 4
-    const val ROW_VERTICAL_PADDING_DP = 1
-    private const val COMPACT_WIDTH_DP = 240
-    private const val TITLE_LINE_HEIGHT_RATIO = 1.18f
-    private const val METADATA_LINE_HEIGHT_RATIO = 1.25f
-    private const val INTERLINE_GAP_DP = 0
-    private const val OVERFLOW_TEXT_SIZE_SP = 9f
-    private const val MAX_ROW_EXPANSION_DP = 2
+    private fun isNarrow(widthDp: Int): Boolean = widthDp < NARROW_WIDTH_DP
+
+    private fun lineHeight(textSizeSp: Float, fontScale: Float): Int =
+        ceil(textSizeSp * fontScale * LINE_HEIGHT_RATIO).toInt().coerceAtLeast(1)
+
+    const val MAX_LINES = 5
+    const val SECONDARY_TEXT_SIZE_SP = 12f
+    const val DATE_LABEL_TEXT_SIZE_SP = 13f
+    private const val NARROW_WIDTH_DP = 300
+    private const val SHORT_HEIGHT_DP = 130
+    private const val MIN_LINE_GAP_DP = 2
+    private const val MAX_LINE_PITCH_DP = 31
+    private const val COMFORTABLE_PITCH_DP = 22
+    private const val MIN_DAY_HEIGHT_DP = 14
+    private const val LINE_HEIGHT_RATIO = 1.18f
 }
 
 data class TodayAgendaGeometry(
-    val compact: Boolean,
-    val outerPaddingDp: Int,
-    val headerHeightDp: Int,
-    val groupHeadingCount: Int,
+    val narrow: Boolean,
+    val paddingDp: Int,
     val titleTextSizeSp: Float,
-    val metadataTextSizeSp: Float,
-    val titleLineHeightDp: Int,
-    val metadataLineHeightDp: Int,
-    val minimumRowHeightDp: Int,
-    val rowHeightDp: Int,
-    val indicatorHeightDp: Int,
-    val overflowHeightDp: Int,
-    val visibleEventRows: Int,
-    val showOverflow: Boolean,
-    val hiddenEventCount: Int,
-    val groupHeightDp: Int,
-    val innerHeightDp: Int,
+    val lineMetrics: TodayAgendaLineMetrics,
+    val lineCount: Int,
+    val linePitchDp: Int,
+    val chipGapDp: Int,
+    val dateColumnWidthDp: Int,
+    val dateTopInsetDp: Int,
+    val dayHeightDp: Int,
+    val columnGapDp: Int,
+    val listWidthDp: Int,
 )
 
 data class TodayAgendaLineMetrics(
     val titleLineHeightDp: Int,
-    val metadataLineHeightDp: Int,
-    val headerLineHeightDp: Int,
+    val secondaryLineHeightDp: Int,
+    val dateLabelLineHeightDp: Int,
 ) {
     init {
         require(titleLineHeightDp > 0) { "Title line height must be positive" }
-        require(metadataLineHeightDp > 0) { "Metadata line height must be positive" }
-        require(headerLineHeightDp > 0) { "Header line height must be positive" }
+        require(secondaryLineHeightDp > 0) { "Secondary line height must be positive" }
+        require(dateLabelLineHeightDp > 0) { "Date label line height must be positive" }
     }
 }

@@ -1,83 +1,52 @@
 package com.adioquino.nothingcalendar.widget.today
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TodayAgendaGeometryPolicyTest {
     @Test
-    fun `minimum row contains title metadata gap and padding`() {
-        val geometry = geometry(heightDp = 110, eventCount = 3)
-
-        assertTrue(
-            geometry.minimumRowHeightDp >=
-                geometry.titleLineHeightDp + geometry.metadataLineHeightDp +
-                TodayAgendaGeometryPolicy.ROW_VERTICAL_PADDING_DP * 2,
-        )
-        assertTrue(geometry.rowHeightDp >= geometry.minimumRowHeightDp)
-        assertTrue(geometry.indicatorHeightDp <= geometry.rowHeightDp)
-    }
+    fun `standard 4x2 fits five lines`() = assertEquals(5, geometry(356, 182).lineCount)
 
     @Test
-    fun `one through four rows fit expanded 4x2 height without intersection`() {
-        (1..4).forEach { eventCount ->
-            val geometry = geometry(heightDp = 155, eventCount = eventCount)
+    fun `smallest size fits four lines`() = assertEquals(4, geometry(250, 110).lineCount)
 
-            assertEquals(eventCount, geometry.visibleEventRows)
-            assertFalse(geometry.showOverflow)
-            assertTrue(geometry.groupHeightDp <= geometry.innerHeightDp)
-            assertTrue(geometry.rowHeightDp >= geometry.minimumRowHeightDp)
+    @Test
+    fun `smallest size with large text drops to three lines`() =
+        assertEquals(3, geometry(250, 110, fontScale = 1.3f).lineCount)
+
+    @Test
+    fun `lines and reserved overflow always fit inside the card`() {
+        for (width in listOf(180, 250, 299, 300, 356, 420)) {
+            for (height in 110..400 step 5) {
+                for (scale in listOf(0.85f, 1f, 1.15f, 1.3f, 1.5f, 2f)) {
+                    val g = geometry(width, height, scale)
+                    val used = g.lineCount * g.linePitchDp + g.lineMetrics.secondaryLineHeightDp
+                    val label = "${width}x$height at $scale"
+                    assertTrue(label, used <= height - g.paddingDp * 2)
+                    assertTrue(label, g.linePitchDp >= g.lineMetrics.titleLineHeightDp)
+                }
+            }
         }
     }
 
     @Test
-    fun `short widget drops rows when every event starts a group`() {
-        val geometry = TodayAgendaGeometryPolicy.calculate(
-            availableWidthDp = 250,
-            availableHeightDp = 110,
-            fontScale = 1f,
-            eligibleEventCount = 4,
-            todayEventCount = 4,
-            groupHeadingCount = 4,
-        )
-
-        assertEquals(2, geometry.visibleEventRows)
-        assertTrue(geometry.showOverflow)
-        assertEquals(2, geometry.hiddenEventCount)
-        assertTrue(geometry.groupHeightDp <= geometry.innerHeightDp)
+    fun `date labels and day number do not overlap at supported text sizes`() {
+        for (height in 110..400 step 5) {
+            for (scale in listOf(1f, 1.15f, 1.3f, 1.5f)) {
+                val g = geometry(250, height, scale)
+                val used = g.dateTopInsetDp + g.lineMetrics.dateLabelLineHeightDp * 2 + g.dayHeightDp
+                assertTrue("$height at $scale", used <= height - g.paddingDp * 2)
+            }
+        }
     }
 
     @Test
-    fun `overflow height participates in capacity`() {
-        val geometry = geometry(heightDp = 110, eventCount = 5)
-
-        val occupiedHeight = geometry.headerHeightDp +
-            geometry.visibleEventRows * geometry.rowHeightDp +
-            geometry.overflowHeightDp
-        assertTrue(geometry.showOverflow)
-        assertTrue(occupiedHeight <= geometry.innerHeightDp)
+    fun `narrow widgets use smaller titles`() {
+        assertEquals(13f, geometry(299, 182).titleTextSizeSp)
+        assertEquals(14f, geometry(300, 182).titleTextSizeSp)
     }
 
-    @Test
-    fun `font scaling increases measured lines and row footprint`() {
-        val normal = geometry(heightDp = 155, eventCount = 4, fontScale = 1f)
-        val large = geometry(heightDp = 155, eventCount = 4, fontScale = 1.3f)
-
-        assertTrue(large.titleLineHeightDp > normal.titleLineHeightDp)
-        assertTrue(large.metadataLineHeightDp > normal.metadataLineHeightDp)
-        assertTrue(large.minimumRowHeightDp > normal.minimumRowHeightDp)
-    }
-
-    private fun geometry(
-        heightDp: Int,
-        eventCount: Int,
-        fontScale: Float = 1f,
-    ) = TodayAgendaGeometryPolicy.calculate(
-        availableWidthDp = 250,
-        availableHeightDp = heightDp,
-        fontScale = fontScale,
-        eligibleEventCount = eventCount,
-        todayEventCount = eventCount,
-    )
+    private fun geometry(widthDp: Int, heightDp: Int, fontScale: Float = 1f) =
+        TodayAgendaGeometryPolicy.calculate(widthDp, heightDp, fontScale)
 }

@@ -7,27 +7,13 @@ import com.adioquino.nothingcalendar.widget.agenda.AgendaFormatStrings
 import java.time.ZoneId
 import java.util.Locale
 
-fun createTodayAgendaEventFormatter(
-    context: Context,
-    includeEndTime: Boolean = false,
-): AgendaEventFormatter = agendaEventFormatter(
-    context,
-    includeEndTime,
-    android.text.format.DateFormat.is24HourFormat(context),
-)
-
-private fun agendaEventFormatter(
-    context: Context,
-    includeEndTime: Boolean,
-    use24HourTime: Boolean,
-): AgendaEventFormatter = AgendaEventFormatter(
+fun createTodayAgendaEventFormatter(context: Context): AgendaEventFormatter = AgendaEventFormatter(
     locale = Locale.getDefault(),
     zoneId = ZoneId.systemDefault(),
-    use24HourTime = use24HourTime,
+    use24HourTime = android.text.format.DateFormat.is24HourFormat(context),
     strings = AgendaFormatStrings(
         allDay = context.getString(R.string.widget_all_day),
         now = context.getString(R.string.widget_now),
         untitledEvent = context.getString(R.string.widget_untitled_event),
     ),
-    includeEndTime = includeEndTime,
 )
