@@ -30,13 +30,12 @@ object TodayAgendaGeometryPolicy {
         val capHeightDp = titleTextSizeSp * fontScale * CAP_HEIGHT_RATIO
         // Distance from the middle of the first line to the middle of the last one.
         val spanDp = (availableHeightDp - paddingDp * 2 - capHeightDp).coerceAtLeast(0f)
-        val minPitchDp = metrics.titleLineHeightDp + if (short) 2 else 4
+        val minPitchDp = metrics.titleLineHeightDp + if (short) 3 else 5
         val lineCount = ((spanDp / minPitchDp).toInt() + 1).coerceIn(MIN_LINES, MAX_LINES)
         val linePitchDp = (spanDp / (lineCount - 1)).coerceAtLeast(1f)
 
-        // The day number spans whole lines, so its top and bottom line up with the events.
-        val dayLines = if (lineCount >= TALL_DAY_MIN_LINES) 3 else 2
-        val dayHeightDp = linePitchDp * (dayLines - 1) + capHeightDp
+        // The day number spans the last two lines, so its top and bottom line up with the events.
+        val dayHeightDp = linePitchDp + capHeightDp
         val dateColumnWidthDp = maxOf(
             MIN_DATE_COLUMN_WIDTH_DP,
             ceil(dayHeightDp * DAY_ASPECT_RATIO).toInt(),
@@ -60,17 +59,16 @@ object TodayAgendaGeometryPolicy {
         )
     }
 
-    fun titleTextSizeSp(availableWidthDp: Int): Float = if (isNarrow(availableWidthDp)) 13f else 14f
+    fun titleTextSizeSp(availableWidthDp: Int): Float = if (isNarrow(availableWidthDp)) 12f else 13f
 
     private fun isNarrow(widthDp: Int): Boolean = widthDp < NARROW_WIDTH_DP
 
     private fun lineHeight(textSizeSp: Float, fontScale: Float): Int =
         ceil(textSizeSp * fontScale * LINE_HEIGHT_RATIO).toInt().coerceAtLeast(1)
 
-    const val SECONDARY_TEXT_SIZE_SP = 12f
+    const val SECONDARY_TEXT_SIZE_SP = 11f
     private const val MIN_LINES = 2
     private const val MAX_LINES = 12
-    private const val TALL_DAY_MIN_LINES = 6
     private const val NARROW_WIDTH_DP = 300
     private const val SHORT_HEIGHT_DP = 130
     private const val COMFORTABLE_PITCH_DP = 22

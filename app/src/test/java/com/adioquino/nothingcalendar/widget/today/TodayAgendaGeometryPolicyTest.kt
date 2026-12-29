@@ -35,8 +35,8 @@ class TodayAgendaGeometryPolicyTest {
 
     @Test
     fun `narrow widgets use smaller titles`() {
-        assertEquals(13f, geometry(299, 182).titleTextSizeSp)
-        assertEquals(14f, geometry(300, 182).titleTextSizeSp)
+        assertEquals(12f, geometry(299, 182).titleTextSizeSp)
+        assertEquals(13f, geometry(300, 182).titleTextSizeSp)
     }
 
     private fun forEverySize(check: (TodayAgendaGeometry, Int, Float) -> Unit) {
