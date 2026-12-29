@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="widget_outer_corner_radius">24dp</dimen>
+    <dimen name="widget_outer_corner_radius">20.5dp</dimen>
     <dimen name="today_widget_dot">5dp</dimen>
     <dimen name="today_widget_dot_gap">8dp</dimen>
     <!-- Space between a chip's edge and its content. Rows use it too, so all dots line up. -->
