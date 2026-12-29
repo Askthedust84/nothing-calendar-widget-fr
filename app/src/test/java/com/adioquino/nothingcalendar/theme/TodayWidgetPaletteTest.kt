@@ -6,7 +6,7 @@ import org.junit.Test
 
 class TodayWidgetPaletteTest {
     private val dark = TodayWidgetPalette(
-        0xFF141414.toInt(), 0xFF9A9A9A.toInt(), TodayWidgetPalette.DARK_CHIP_TINT,
+        0xFF1B1B1B.toInt(), 0xFFB8B8B8.toInt(), TodayWidgetPalette.DARK_CHIP_TINT,
     )
     private val light = TodayWidgetPalette(
         0xFFF2F2F0.toInt(), 0xFF666666.toInt(), TodayWidgetPalette.LIGHT_CHIP_TINT,
@@ -17,7 +17,7 @@ class TodayWidgetPaletteTest {
         val levels = listOf(0x00, 0x55, 0xAA, 0xFF)
         for (r in levels) for (g in levels) for (b in levels) {
             val color = 0xFF000000.toInt() or (r shl 16) or (g shl 8) or b
-            assertTrue(contrast(0xFFF5F5F5.toInt(), dark.chipColor(color)) >= 4.5)
+            assertTrue(contrast(0xFFFCFCFC.toInt(), dark.chipColor(color)) >= 4.5)
             assertTrue(contrast(0xFF111111.toInt(), light.chipColor(color)) >= 4.5)
         }
     }

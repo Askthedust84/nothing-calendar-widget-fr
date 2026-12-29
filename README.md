@@ -1,12 +1,20 @@
 # Nothing Calendar
 
-Today + Agenda is a native Android home-screen widget with a dot-matrix date on a flat card that follows the system light or dark mode. Each event is marked with its calendar's color. The widget shows up to five lines, depending on its height and the system text size. Today's all-day events sit at the top as tinted chips, two to a line. Ongoing and upcoming events from today take priority, then the widget fills spare rows with upcoming events within 14 days.
+Today + Agenda is a native Android home-screen widget with a dot-matrix date on a flat card that follows the system light or dark mode. Each event is marked with its calendar's color. Events fill the widget from top to bottom, so a taller widget shows more of them. Today's all-day events sit at the top as tinted chips, two to a line. Ongoing and upcoming events from today take priority, then the widget fills spare rows with upcoming events within 14 days.
 
 ## Install and add the widget
 
-1. Build the debug APK with `./gradlew assembleDebug`, then install `app/build/outputs/apk/debug/app-debug.apk`.
+1. Install the app with [Obtainium](https://github.com/ImranR98/Obtainium), which also tells you about new releases. Open **Add App**, paste this URL, tap **Add**, then install:
+
+   ```text
+   https://github.com/thrddqno/nothing-calendar-widget
+   ```
+
+   To build it yourself instead, run `./gradlew assembleDebug` and install `app/build/outputs/apk/debug/app-debug.apk`.
 2. Open Nothing Calendar and grant calendar access.
 3. Long-press the home screen, open the widget picker, and add **Today + Agenda** under **Nothing Calendar**.
+
+Debug builds and releases are signed with different keys. To switch between them, uninstall the app first, then grant calendar access and add the widget again.
 
 The requested size is four columns by two rows. Actual dimensions depend on the launcher. Tap the date to open the calendar or tap an event to open that occurrence. The app reads calendar data without editing it.
 
@@ -39,6 +47,6 @@ Create the key once with Android Studio's **Generate Signed Bundle / APK** dialo
 Push a tag matching the app's `versionName` to publish the signed APK to GitHub Releases. Increase `versionCode` for each release so Android recognizes it as an update.
 
 ```bash
-git tag v0.6.0
-git push origin v0.6.0
+git tag v0.6.1
+git push origin v0.6.1
 ```

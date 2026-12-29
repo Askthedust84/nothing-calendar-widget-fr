@@ -1,11 +1,12 @@
 package com.adioquino.nothingcalendar.widget.today
 
 import kotlin.math.ceil
-import kotlin.math.roundToInt
 
 /**
- * Sizes for the Today + Agenda widget. Everything here depends only on widget size and text size,
- * never on the events, so rows stay in the same place whatever the calendar holds.
+ * Sizes for the Today + Agenda widget. The date and the events share one grid of evenly spaced
+ * lines. It fills the card: the capitals on the first line touch the top margin and the last line
+ * sits on the bottom margin. Everything here depends only on widget size and text size, never on
+ * the events, so lines stay in the same place whatever the calendar holds.
  */
 object TodayAgendaGeometryPolicy {
     fun calculate(
@@ -19,28 +20,28 @@ object TodayAgendaGeometryPolicy {
         require(fontScale > 0f) { "Font scale must be positive" }
 
         val narrow = isNarrow(availableWidthDp)
-        val paddingDp = if (availableHeightDp < SHORT_HEIGHT_DP) 10 else 16
+        val short = availableHeightDp < SHORT_HEIGHT_DP
+        val paddingDp = if (short) 10 else 16
         val titleTextSizeSp = titleTextSizeSp(availableWidthDp)
         val metrics = lineMetrics ?: TodayAgendaLineMetrics(
             titleLineHeightDp = lineHeight(titleTextSizeSp, fontScale),
             secondaryLineHeightDp = lineHeight(SECONDARY_TEXT_SIZE_SP, fontScale),
-            dateLabelLineHeightDp = lineHeight(DATE_LABEL_TEXT_SIZE_SP, fontScale),
         )
-        val innerHeightDp = (availableHeightDp - paddingDp * 2).coerceAtLeast(0)
-        // The "+N more" line is always reserved, so rows do not move when it appears.
-        val linesHeightDp = (innerHeightDp - metrics.secondaryLineHeightDp).coerceAtLeast(0)
-        val lineCount = (linesHeightDp / (metrics.titleLineHeightDp + MIN_LINE_GAP_DP))
-            .coerceIn(1, MAX_LINES)
-        val linePitchDp = minOf((MAX_LINE_PITCH_DP * fontScale).roundToInt(), linesHeightDp / lineCount)
-            .coerceAtLeast(1)
+        val capHeightDp = titleTextSizeSp * fontScale * CAP_HEIGHT_RATIO
+        // Distance from the middle of the first line to the middle of the last one.
+        val spanDp = (availableHeightDp - paddingDp * 2 - capHeightDp).coerceAtLeast(0f)
+        val minPitchDp = metrics.titleLineHeightDp + if (short) 2 else 4
+        val lineCount = ((spanDp / minPitchDp).toInt() + 1).coerceIn(MIN_LINES, MAX_LINES)
+        val linePitchDp = (spanDp / (lineCount - 1)).coerceAtLeast(1f)
 
-        val dateColumnWidthDp = if (narrow) 56 else 80
+        // The day number spans whole lines, so its top and bottom line up with the events.
+        val dayLines = if (lineCount >= TALL_DAY_MIN_LINES) 3 else 2
+        val dayHeightDp = linePitchDp * (dayLines - 1) + capHeightDp
+        val dateColumnWidthDp = maxOf(
+            MIN_DATE_COLUMN_WIDTH_DP,
+            ceil(dayHeightDp * DAY_ASPECT_RATIO).toInt(),
+        )
         val columnGapDp = if (narrow) 7 else 10
-        val dateTopInsetDp = ((linePitchDp - metrics.dateLabelLineHeightDp) / 2).coerceAtLeast(0)
-        val dayHeightDp = minOf(
-            if (narrow) 35 else 50,
-            innerHeightDp - dateTopInsetDp - metrics.dateLabelLineHeightDp * 2 - MIN_LINE_GAP_DP,
-        ).coerceAtLeast(MIN_DAY_HEIGHT_DP)
 
         return TodayAgendaGeometry(
             narrow = narrow,
@@ -49,9 +50,9 @@ object TodayAgendaGeometryPolicy {
             lineMetrics = metrics,
             lineCount = lineCount,
             linePitchDp = linePitchDp,
+            linesTopDp = (paddingDp + (capHeightDp - linePitchDp) / 2f).coerceAtLeast(0f),
             chipGapDp = if (linePitchDp < COMFORTABLE_PITCH_DP) 2 else 4,
             dateColumnWidthDp = dateColumnWidthDp,
-            dateTopInsetDp = dateTopInsetDp,
             dayHeightDp = dayHeightDp,
             columnGapDp = columnGapDp,
             listWidthDp = (availableWidthDp - paddingDp * 2 - dateColumnWidthDp - columnGapDp)
@@ -66,16 +67,17 @@ object TodayAgendaGeometryPolicy {
     private fun lineHeight(textSizeSp: Float, fontScale: Float): Int =
         ceil(textSizeSp * fontScale * LINE_HEIGHT_RATIO).toInt().coerceAtLeast(1)
 
-    const val MAX_LINES = 5
     const val SECONDARY_TEXT_SIZE_SP = 12f
-    const val DATE_LABEL_TEXT_SIZE_SP = 13f
+    private const val MIN_LINES = 2
+    private const val MAX_LINES = 12
+    private const val TALL_DAY_MIN_LINES = 6
     private const val NARROW_WIDTH_DP = 300
     private const val SHORT_HEIGHT_DP = 130
-    private const val MIN_LINE_GAP_DP = 2
-    private const val MAX_LINE_PITCH_DP = 31
     private const val COMFORTABLE_PITCH_DP = 22
-    private const val MIN_DAY_HEIGHT_DP = 14
+    private const val MIN_DATE_COLUMN_WIDTH_DP = 48
+    private const val DAY_ASPECT_RATIO = 11f / 7f
     private const val LINE_HEIGHT_RATIO = 1.18f
+    private const val CAP_HEIGHT_RATIO = 0.711f
 }
 
 data class TodayAgendaGeometry(
@@ -84,11 +86,11 @@ data class TodayAgendaGeometry(
     val titleTextSizeSp: Float,
     val lineMetrics: TodayAgendaLineMetrics,
     val lineCount: Int,
-    val linePitchDp: Int,
+    val linePitchDp: Float,
+    val linesTopDp: Float,
     val chipGapDp: Int,
     val dateColumnWidthDp: Int,
-    val dateTopInsetDp: Int,
-    val dayHeightDp: Int,
+    val dayHeightDp: Float,
     val columnGapDp: Int,
     val listWidthDp: Int,
 )
@@ -96,11 +98,9 @@ data class TodayAgendaGeometry(
 data class TodayAgendaLineMetrics(
     val titleLineHeightDp: Int,
     val secondaryLineHeightDp: Int,
-    val dateLabelLineHeightDp: Int,
 ) {
     init {
         require(titleLineHeightDp > 0) { "Title line height must be positive" }
         require(secondaryLineHeightDp > 0) { "Secondary line height must be positive" }
-        require(dateLabelLineHeightDp > 0) { "Date label line height must be positive" }
     }
 }

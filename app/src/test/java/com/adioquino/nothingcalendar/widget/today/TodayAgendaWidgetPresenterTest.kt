@@ -112,8 +112,8 @@ class TodayAgendaWidgetPresenterTest {
         val narrow = present(state, 250)
         val standard = present(state, 356, heightDp = 182)
 
-        assertEquals(listOf("Fri", "Sat", "Sun", "Mon"), narrow.agenda.rows.map { it.timeLabel })
-        assertEquals(5, standard.agenda.rows.size)
+        assertEquals(listOf("Fri", "Sat", "Sun", "Mon", "Tue"), narrow.agenda.rows.map { it.timeLabel })
+        assertEquals(6, standard.agenda.rows.size)
         assertEquals("Fri 12:00 PM", standard.agenda.rows.first().timeLabel)
         assertEquals(0, standard.agenda.hiddenEventCount)
     }
@@ -125,7 +125,8 @@ class TodayAgendaWidgetPresenterTest {
             WidgetLoadState.Ready(snapshot((1L..8L).map { event(it, it, it + 1) })), 356, 182,
         )
 
-        assertEquals(3, many.agenda.hiddenEventCount)
+        assertEquals(6, many.agenda.rows.size)
+        assertEquals(2, many.agenda.hiddenEventCount)
         assertEquals(few.geometry, many.geometry)
     }
 

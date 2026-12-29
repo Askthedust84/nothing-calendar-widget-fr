@@ -61,7 +61,8 @@
             android:layout_marginStart="@dimen/today_widget_chip_inset"
             android:maxLines="2"
             android:text="@string/widget_loading_compact"
-            android:textSize="13sp" />
+            android:gravity="top"
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/agenda_overflow"
