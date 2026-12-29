@@ -13,7 +13,7 @@ import org.junit.Test
 class TodayMonthEventPolicyTest {
     // The usual 350x164dp widget.
     private val heights = TodayMonthItemHeights(
-        eventDp = 29f, lineDp = 16f, chipDp = 19f, overflowDp = 13f,
+        eventDp = 28f, lineDp = 16f, chipDp = 20f, overflowDp = 12f,
     )
 
     @Test
@@ -89,7 +89,7 @@ class TodayMonthEventPolicyTest {
                 (TodayMonthEventPolicy.gapDp(previous, item, result.extraGapDp) -
                     TodayMonthEventPolicy.gapDp(previous, item)).toDouble()
             }
-            val overflow = if (result.hiddenCount > 0) 18 + result.extraGapDp else 0f
+            val overflow = if (result.hiddenCount > 0) 17 + result.extraGapDp else 0f
             val used = TodayMonthEventPolicy.height(result.items, heights) + gaps + overflow
             assertTrue("$height $days $events", used <= height + 0.02 || result.items.size == 1)
             val today = result.items.takeWhile { it !is TodayMonthItem.Heading }

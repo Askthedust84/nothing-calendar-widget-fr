@@ -24,6 +24,9 @@ class WidgetTextMeasurer(context: Context) {
     fun secondaryTextWidthPx(text: String): Float =
         paint(TodayAgendaGeometryPolicy.SECONDARY_TEXT_SIZE_SP).measureText(text)
 
+    fun titleTextWidthPx(text: String, textSizeSp: Float): Float =
+        paint(textSizeSp).measureText(text)
+
     private fun paint(textSizeSp: Float) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         textSize = TypedValue.applyDimension(

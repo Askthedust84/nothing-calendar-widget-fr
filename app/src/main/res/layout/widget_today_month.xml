@@ -52,7 +52,8 @@
                 android:id="@+id/agenda_message"
                 style="@style/Widget.NothingCalendar.Text"
                 android:maxLines="3"
-                android:text="@string/widget_loading_compact" />
+                android:text="@string/widget_loading_compact"
+                android:textSize="11sp" />
 
             <TextView
                 android:id="@+id/agenda_overflow"

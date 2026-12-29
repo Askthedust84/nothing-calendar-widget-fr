@@ -63,14 +63,17 @@ object TodayAgendaGeometryPolicy {
         )
     }
 
-    fun titleTextSizeSp(availableWidthDp: Int): Float = if (isNarrow(availableWidthDp)) 12f else 13f
+    /** The size of the place and conditions on Nothing's weather widget. */
+    fun titleTextSizeSp(availableWidthDp: Int): Float =
+        if (isNarrow(availableWidthDp)) 12.5f else 13.5f
 
     private fun isNarrow(widthDp: Int): Boolean = widthDp < NARROW_WIDTH_DP
 
     private fun lineHeight(textSizeSp: Float, fontScale: Float): Int =
         ceil(textSizeSp * fontScale * LINE_HEIGHT_RATIO).toInt().coerceAtLeast(1)
 
-    const val SECONDARY_TEXT_SIZE_SP = 11f
+    /** The size of the weekdays on Nothing's weather widget. */
+    const val SECONDARY_TEXT_SIZE_SP = 9.5f
     const val GROUP_GAP_DP = 8f
     private const val MIN_GROUP_GAP_DP = 4f
     private const val MIN_LINES = 2
