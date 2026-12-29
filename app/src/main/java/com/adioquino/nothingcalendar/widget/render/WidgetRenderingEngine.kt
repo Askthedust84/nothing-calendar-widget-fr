@@ -7,7 +7,6 @@ interface WidgetRenderingEngine {
     fun render(
         appWidgetManager: AppWidgetManager,
         appWidgetId: Int,
-        kind: WidgetKind,
         state: WidgetLoadState,
     )
 }

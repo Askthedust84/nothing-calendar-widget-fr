@@ -10,7 +10,7 @@ import com.google.android.material.color.DynamicColors
 class NothingCalendarApplication : Application() {
     private val handler = Handler(Looper.getMainLooper())
     private val redrawWidgets = Runnable {
-        WidgetRefreshRequester.refreshTodayAgenda(this, redrawOnly = true)
+        WidgetRefreshRequester.refreshAll(this, redrawOnly = true)
     }
 
     override fun onCreate() {

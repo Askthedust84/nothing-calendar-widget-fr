@@ -16,15 +16,26 @@ class TodayAgendaGeometryPolicyTest {
     @Test
     fun `lines run from the top margin to the bottom margin`() = forEverySize { g, height, scale ->
         val halfCap = g.titleTextSizeSp * scale * 0.711f / 2f
-        val firstTop = g.linesTopDp + g.linePitchDp / 2f - halfCap
-        val lastBottom = g.linesTopDp + g.linePitchDp * (g.lineCount - 0.5f) + halfCap
-        assertEquals(g.paddingDp.toFloat(), firstTop, 0.01f)
-        assertEquals((height - g.paddingDp).toFloat(), lastBottom, 0.01f)
+        for (gaps in 0..g.lineCount / 2) {
+            val s = g.spacing(gaps)
+            val firstTop = s.topDp + s.pitchDp / 2f - halfCap
+            val lastBottom = s.topDp + s.pitchDp * (g.lineCount - 0.5f) + s.groupGapDp * gaps + halfCap
+            assertEquals(g.paddingDp.toFloat(), firstTop, 0.01f)
+            assertEquals((height - g.paddingDp).toFloat(), lastBottom, 0.01f)
+        }
     }
 
     @Test
     fun `text never overlaps the next line`() = forEverySize { g, _, _ ->
-        assertTrue(g.linePitchDp >= g.lineMetrics.titleLineHeightDp)
+        for (gaps in 0..g.lineCount / 2) {
+            assertTrue(g.spacing(gaps).pitchDp >= g.lineMetrics.titleLineHeightDp)
+        }
+    }
+
+    @Test
+    fun `a later day always gets some space above it`() = forEverySize { g, _, _ ->
+        assertTrue(g.spacing(1).groupGapDp >= 4f)
+        assertEquals(0f, g.spacing(0).groupGapDp)
     }
 
     @Test

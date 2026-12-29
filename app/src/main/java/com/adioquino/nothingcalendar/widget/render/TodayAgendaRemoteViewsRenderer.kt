@@ -2,18 +2,17 @@ package com.adioquino.nothingcalendar.widget.render
 
 import android.app.PendingIntent
 import android.content.Context
-import android.content.res.Configuration
 import android.os.Build
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import com.adioquino.nothingcalendar.R
-import com.adioquino.nothingcalendar.theme.TodayWidgetPalette
 import com.adioquino.nothingcalendar.widget.agenda.AgendaLineModel
 import com.adioquino.nothingcalendar.widget.agenda.AgendaRenderModel
 import com.adioquino.nothingcalendar.widget.agenda.AgendaRowModel
 import com.adioquino.nothingcalendar.widget.today.AllDayChipWidthPolicy
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaGeometry
+import com.adioquino.nothingcalendar.widget.today.TodayAgendaLineSpacing
 import com.adioquino.nothingcalendar.widget.today.TodayDateModel
 
 class TodayAgendaRemoteViewsRenderer(
@@ -23,25 +22,19 @@ class TodayAgendaRemoteViewsRenderer(
 ) {
     private val resources = context.resources
     private val density = resources.displayMetrics.density
-    private val lightPalette = TodayWidgetPalette.load(context, night = false)
-    private val darkPalette = TodayWidgetPalette.load(context, night = true)
+    private val colors = CalendarColorWriter(context)
 
     fun renderFrame(views: RemoteViews, date: TodayDateModel, geometry: TodayAgendaGeometry) {
         val padding = px(geometry.paddingDp)
         views.setViewPadding(R.id.widget_root, padding, 0, padding, 0)
-        val linesTop = px(geometry.linesTopDp)
-        views.setViewPadding(R.id.today_date_section, 0, linesTop, 0, 0)
-        val gap = px(geometry.columnGapDp)
-        val rtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-        views.setViewPadding(
-            R.id.today_agenda_section, if (rtl) 0 else gap, linesTop, if (rtl) gap else 0, 0,
-        )
+        val dateSpacing = geometry.spacing(groupGaps = 0)
+        views.setViewPadding(R.id.today_date_section, 0, px(dateSpacing.topDp), 0, 0)
         views.setTextViewText(R.id.today_weekday, date.weekday)
         views.setTextViewTextSize(
             R.id.today_weekday, TypedValue.COMPLEX_UNIT_SP, geometry.titleTextSizeSp,
         )
         setTextLineHeight(
-            views, R.id.today_weekday, geometry.lineMetrics.titleLineHeightDp, geometry,
+            views, R.id.today_weekday, geometry.lineMetrics.titleLineHeightDp, dateSpacing,
         )
         val monthFits =
             textMeasurer.secondaryTextWidthPx(date.month) <= px(geometry.dateColumnWidthDp)
@@ -50,7 +43,7 @@ class TodayAgendaRemoteViewsRenderer(
             R.id.today_month, if (geometry.showMonth) View.VISIBLE else View.GONE,
         )
         setTextLineHeight(
-            views, R.id.today_month, geometry.lineMetrics.secondaryLineHeightDp, geometry,
+            views, R.id.today_month, geometry.lineMetrics.secondaryLineHeightDp, dateSpacing,
         )
         val dayInset = px(geometry.dayInsetDp)
         views.setViewPadding(R.id.today_day_image, 0, dayInset, 0, dayInset)
@@ -67,11 +60,16 @@ class TodayAgendaRemoteViewsRenderer(
         views.setViewVisibility(R.id.agenda_message, View.GONE)
         views.setViewVisibility(R.id.agenda_lines, View.VISIBLE)
         views.removeAllViews(R.id.agenda_lines)
-        model.lines.forEach { line ->
+        val spacing = geometry.spacing(
+            groupGaps = model.lines.drop(1).count { it is AgendaLineModel.Heading },
+        )
+        setListPadding(views, geometry, spacing)
+        model.lines.forEachIndexed { index, line ->
             val lineViews = when (line) {
-                is AgendaLineModel.Heading -> heading(line.label, geometry)
-                is AgendaLineModel.AllDay -> chipLine(line.events, geometry)
-                is AgendaLineModel.Event -> eventRow(line.event, geometry)
+                is AgendaLineModel.Heading ->
+                    heading(line.label, geometry, spacing, gapAbove = index > 0)
+                is AgendaLineModel.AllDay -> chipLine(line.events, geometry, spacing)
+                is AgendaLineModel.Event -> eventRow(line.event, geometry, spacing)
             }
             views.addView(R.id.agenda_lines, lineViews)
         }
@@ -83,7 +81,7 @@ class TodayAgendaRemoteViewsRenderer(
                 context.getString(R.string.widget_more_events, model.hiddenEventCount),
             )
             setTextLineHeight(
-                views, R.id.agenda_overflow, geometry.lineMetrics.secondaryLineHeightDp, geometry,
+                views, R.id.agenda_overflow, geometry.lineMetrics.secondaryLineHeightDp, spacing,
             )
         }
     }
@@ -94,20 +92,49 @@ class TodayAgendaRemoteViewsRenderer(
         views.setViewVisibility(R.id.agenda_overflow, View.GONE)
         views.setViewVisibility(R.id.agenda_message, View.VISIBLE)
         views.setTextViewText(R.id.agenda_message, message)
-        val top = (geometry.linePitchDp - geometry.lineMetrics.titleLineHeightDp) / 2f
+        val spacing = geometry.spacing(groupGaps = 0)
+        setListPadding(views, geometry, spacing)
+        val top = (spacing.pitchDp - geometry.lineMetrics.titleLineHeightDp) / 2f
         views.setViewPadding(R.id.agenda_message, 0, px(top).coerceAtLeast(0), 0, 0)
     }
 
-    private fun heading(label: String, geometry: TodayAgendaGeometry): RemoteViews {
+    private fun setListPadding(
+        views: RemoteViews,
+        geometry: TodayAgendaGeometry,
+        spacing: TodayAgendaLineSpacing,
+    ) {
+        val gap = px(geometry.columnGapDp)
+        val rtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        views.setViewPadding(
+            R.id.today_agenda_section,
+            if (rtl) 0 else gap, px(spacing.topDp), if (rtl) gap else 0, 0,
+        )
+    }
+
+    private fun heading(
+        label: String,
+        geometry: TodayAgendaGeometry,
+        spacing: TodayAgendaLineSpacing,
+        gapAbove: Boolean,
+    ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_today_agenda_heading)
         views.setTextViewText(R.id.agenda_heading, label)
-        setTextLineHeight(
-            views, R.id.agenda_heading, geometry.lineMetrics.secondaryLineHeightDp, geometry,
+        views.setTextViewTextSize(
+            R.id.agenda_heading, TypedValue.COMPLEX_UNIT_SP, geometry.titleTextSizeSp,
         )
+        setTextLineHeight(
+            views, R.id.agenda_heading, geometry.lineMetrics.titleLineHeightDp, spacing,
+        )
+        val gap = if (gapAbove) px(spacing.groupGapDp) else 0
+        views.setViewPadding(R.id.agenda_line, 0, gap, 0, 0)
         return views
     }
 
-    private fun eventRow(row: AgendaRowModel, geometry: TodayAgendaGeometry): RemoteViews {
+    private fun eventRow(
+        row: AgendaRowModel,
+        geometry: TodayAgendaGeometry,
+        spacing: TodayAgendaLineSpacing,
+    ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_today_agenda_row)
         views.setTextViewText(R.id.agenda_title, row.title)
         views.setTextViewTextSize(
@@ -116,21 +143,21 @@ class TodayAgendaRemoteViewsRenderer(
         views.setTextViewText(R.id.agenda_time, row.timeLabel)
         views.setViewVisibility(R.id.agenda_time, if (row.isOngoing) View.GONE else View.VISIBLE)
         views.setViewVisibility(R.id.agenda_now, if (row.isOngoing) View.VISIBLE else View.GONE)
-        setImageColor(views, R.id.agenda_dot) { it.dotColor(row.calendarColor) }
+        colors.setBar(views, R.id.agenda_bar, row.calendarColor)
         val lineHeight = geometry.lineMetrics.titleLineHeightDp
-        val inset = resources.getDimensionPixelSize(R.dimen.today_widget_chip_inset)
-        val rtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-        setLineHeight(views, geometry) {
-            val vertical = px((geometry.linePitchDp - lineHeight) / 2f)
-            setViewPadding(
-                R.id.agenda_line, if (rtl) 0 else inset, vertical, if (rtl) inset else 0, vertical,
-            )
+        setLineHeight(views, spacing) {
+            val vertical = px((spacing.pitchDp - lineHeight) / 2f)
+            setViewPadding(R.id.agenda_line, 0, vertical, 0, vertical)
         }
         views.setOnClickPendingIntent(R.id.agenda_line, eventIntent(row))
         return views
     }
 
-    private fun chipLine(events: List<AgendaRowModel>, geometry: TodayAgendaGeometry): RemoteViews {
+    private fun chipLine(
+        events: List<AgendaRowModel>,
+        geometry: TodayAgendaGeometry,
+        spacing: TodayAgendaLineSpacing,
+    ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_today_agenda_chips)
         val gap = px(geometry.chipGapDp / 2f)
         views.setViewPadding(R.id.agenda_line, 0, gap, 0, gap)
@@ -139,22 +166,22 @@ class TodayAgendaRemoteViewsRenderer(
             views.setViewVisibility(chipId, if (event == null) View.GONE else View.VISIBLE)
             if (event == null) return@forEachIndexed
             views.setTextViewText(CHIP_TITLE_IDS[index], event.title)
-            setImageColor(views, CHIP_DOT_IDS[index]) { it.dotColor(event.calendarColor) }
-            setImageColor(views, CHIP_BACKGROUND_IDS[index]) { it.chipColor(event.calendarColor) }
+            colors.setBar(views, CHIP_BAR_IDS[index], event.calendarColor)
+            colors.setChip(views, CHIP_BACKGROUND_IDS[index], event.calendarColor)
             views.setOnClickPendingIntent(chipId, eventIntent(event))
         }
-        setLineHeight(views, geometry) {
+        setLineHeight(views, spacing) {
             val inset = resources.getDimensionPixelSize(R.dimen.today_widget_chip_inset)
             val vertical = px(
-                (geometry.linePitchDp - geometry.chipGapDp -
+                (spacing.pitchDp - geometry.chipGapDp -
                     geometry.lineMetrics.secondaryLineHeightDp) / 2f,
             ).coerceAtLeast(0)
             CHIP_CONTENT_IDS.forEach { setViewPadding(it, inset, vertical, inset, vertical) }
         }
         if (events.size == 2 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val spacing = resources.getDimension(R.dimen.today_widget_chip_spacing)
+            val between = resources.getDimension(R.dimen.today_widget_chip_spacing)
             val (first, second) = AllDayChipWidthPolicy.split(
-                availableWidth = geometry.listWidthDp * density - spacing,
+                availableWidth = geometry.listWidthDp * density - between,
                 firstNatural = chipNaturalWidthPx(events[0].title),
                 secondNatural = chipNaturalWidthPx(events[1].title),
             )
@@ -167,46 +194,31 @@ class TodayAgendaRemoteViewsRenderer(
     private fun chipNaturalWidthPx(title: String): Float =
         textMeasurer.secondaryTextWidthPx(title) +
             resources.getDimension(R.dimen.today_widget_chip_inset) * 2 +
-            resources.getDimension(R.dimen.today_widget_dot) +
-            resources.getDimension(R.dimen.today_widget_dot_gap)
+            resources.getDimension(R.dimen.today_widget_bar)
 
     private fun setTextLineHeight(
         views: RemoteViews,
         viewId: Int,
         textHeightDp: Int,
-        geometry: TodayAgendaGeometry,
-    ) = setLineHeight(views, geometry, viewId) {
-        val vertical = px((geometry.linePitchDp - textHeightDp) / 2f).coerceAtLeast(0)
+        spacing: TodayAgendaLineSpacing,
+    ) = setLineHeight(views, spacing, viewId) {
+        val vertical = px((spacing.pitchDp - textHeightDp) / 2f).coerceAtLeast(0)
         setViewPadding(viewId, 0, vertical, 0, vertical)
     }
 
     /** Exact line height where Android allows it; [paddingFallback] gets close on older versions. */
     private inline fun setLineHeight(
         views: RemoteViews,
-        geometry: TodayAgendaGeometry,
+        spacing: TodayAgendaLineSpacing,
         viewId: Int = R.id.agenda_line,
         paddingFallback: RemoteViews.() -> Unit,
     ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             views.setViewLayoutHeight(
-                viewId, geometry.linePitchDp, TypedValue.COMPLEX_UNIT_DIP,
+                viewId, spacing.pitchDp, TypedValue.COMPLEX_UNIT_DIP,
             )
         } else {
             views.paddingFallback()
-        }
-    }
-
-    private inline fun setImageColor(
-        views: RemoteViews,
-        viewId: Int,
-        color: (TodayWidgetPalette) -> Int,
-    ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            views.setColorInt(viewId, "setColorFilter", color(lightPalette), color(darkPalette))
-        } else {
-            val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-                Configuration.UI_MODE_NIGHT_YES
-            views.setInt(viewId, "setColorFilter", color(if (night) darkPalette else lightPalette))
         }
     }
 
@@ -218,7 +230,7 @@ class TodayAgendaRemoteViewsRenderer(
         val CHIP_IDS = intArrayOf(R.id.all_day_chip_0, R.id.all_day_chip_1)
         val CHIP_BACKGROUND_IDS = intArrayOf(R.id.all_day_background_0, R.id.all_day_background_1)
         val CHIP_CONTENT_IDS = intArrayOf(R.id.all_day_content_0, R.id.all_day_content_1)
-        val CHIP_DOT_IDS = intArrayOf(R.id.all_day_dot_0, R.id.all_day_dot_1)
+        val CHIP_BAR_IDS = intArrayOf(R.id.all_day_bar_0, R.id.all_day_bar_1)
         val CHIP_TITLE_IDS = intArrayOf(R.id.all_day_title_0, R.id.all_day_title_1)
     }
 }

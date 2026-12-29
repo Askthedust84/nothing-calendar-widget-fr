@@ -29,7 +29,7 @@ object TodayAgendaCalendarObserver {
                 true,
                 object : ContentObserver(Handler(Looper.getMainLooper())) {
                     override fun onChange(selfChange: Boolean) {
-                        WidgetRefreshRequester.refreshTodayAgenda(appContext)
+                        WidgetRefreshRequester.refreshAll(appContext)
                     }
                 },
             )

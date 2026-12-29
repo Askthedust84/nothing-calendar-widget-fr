@@ -16,8 +16,6 @@ import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
-import java.time.temporal.WeekFields
-import java.util.Locale
 import java.util.concurrent.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -125,12 +123,5 @@ class WidgetDataLoader(
         } else {
             WidgetLoadState.Ready(snapshot)
         }
-    }
-
-    private fun localeFirstDayOfWeek(): DayOfWeek = when (
-        WeekFields.of(Locale.getDefault()).firstDayOfWeek
-    ) {
-        DayOfWeek.SUNDAY -> DayOfWeek.SUNDAY
-        else -> DayOfWeek.MONDAY
     }
 }

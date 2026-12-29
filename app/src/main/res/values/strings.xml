@@ -19,7 +19,8 @@
     <string name="widget_calendar_access_required">Calendar access required</string>
     <string name="widget_all_day">All day</string>
     <string name="widget_tomorrow">Tomorrow</string>
-    <string name="widget_now">Now</string>
+    <string name="widget_now">NOW</string>
+    <string name="widget_until">until %1$s</string>
     <string name="widget_untitled_event">Untitled event</string>
     <string name="widget_more_events">+%1$d more</string>
     <string name="widget_combined_agenda_header">UPCOMING EVENTS</string>
@@ -42,4 +43,7 @@
     <string name="widget_today_agenda_name">Nothing Calendar — Today + Upcoming</string>
     <string name="widget_today_agenda_description">4×2 current date and upcoming events widget</string>
     <string name="widget_today_agenda_empty">No events in the next 14 days</string>
+
+    <string name="widget_today_month_name">Nothing Calendar — Today + Month</string>
+    <string name="widget_today_month_description">4×2 events and month calendar widget</string>
 </resources>

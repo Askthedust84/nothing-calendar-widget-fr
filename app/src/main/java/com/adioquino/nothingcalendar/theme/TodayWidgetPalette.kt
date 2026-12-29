@@ -15,12 +15,12 @@ data class TodayWidgetPalette(
     val secondaryText: Int,
     val chipTint: Float,
 ) {
-    fun dotColor(calendarColor: Int?): Int =
+    fun barColor(calendarColor: Int?): Int =
         AgendaIndicatorColorResolver.resolve(calendarColor, card, secondaryText)
 
     /** A pale version of the calendar colour: a little of it mixed into the card. */
     fun chipColor(calendarColor: Int?): Int {
-        val tint = dotColor(calendarColor)
+        val tint = barColor(calendarColor)
         fun channel(shift: Int): Int {
             val over = (tint shr shift) and 0xFF
             val under = (card shr shift) and 0xFF
