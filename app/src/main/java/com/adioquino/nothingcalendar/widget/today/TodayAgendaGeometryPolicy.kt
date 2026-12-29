@@ -34,7 +34,7 @@ object TodayAgendaGeometryPolicy {
         val lineCount = ((spanDp / minPitchDp).toInt() + 1).coerceIn(MIN_LINES, MAX_LINES)
         val linePitchDp = (spanDp / (lineCount - 1)).coerceAtLeast(1f)
 
-        // The day number spans the last two lines, so its top and bottom line up with the events.
+        // The day number spans the second and third lines, between the weekday and the month.
         val dayHeightDp = linePitchDp + capHeightDp
         val dateColumnWidthDp = maxOf(
             MIN_DATE_COLUMN_WIDTH_DP,
@@ -53,6 +53,8 @@ object TodayAgendaGeometryPolicy {
             chipGapDp = if (linePitchDp < COMFORTABLE_PITCH_DP) 2 else 4,
             dateColumnWidthDp = dateColumnWidthDp,
             dayHeightDp = dayHeightDp,
+            dayInsetDp = ((linePitchDp - capHeightDp) / 2f).coerceAtLeast(0f),
+            showMonth = lineCount >= MIN_LINES_WITH_MONTH,
             columnGapDp = columnGapDp,
             listWidthDp = (availableWidthDp - paddingDp * 2 - dateColumnWidthDp - columnGapDp)
                 .coerceAtLeast(0),
@@ -69,6 +71,7 @@ object TodayAgendaGeometryPolicy {
     const val SECONDARY_TEXT_SIZE_SP = 11f
     private const val MIN_LINES = 2
     private const val MAX_LINES = 12
+    private const val MIN_LINES_WITH_MONTH = 4
     private const val NARROW_WIDTH_DP = 300
     private const val SHORT_HEIGHT_DP = 130
     private const val COMFORTABLE_PITCH_DP = 22
@@ -89,6 +92,8 @@ data class TodayAgendaGeometry(
     val chipGapDp: Int,
     val dateColumnWidthDp: Int,
     val dayHeightDp: Float,
+    val dayInsetDp: Float,
+    val showMonth: Boolean,
     val columnGapDp: Int,
     val listWidthDp: Int,
 )

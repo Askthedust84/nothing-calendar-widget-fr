@@ -12,7 +12,7 @@ class TodayDatePresenterTest {
     fun `formats current date with month day and weekday`() {
         val result = presenter(Locale.US, "UTC").present(Instant.parse("2026-11-05T12:00:00Z"))
 
-        assertEquals(TodayDateModel("Nov", "05", "Thu"), result)
+        assertEquals(TodayDateModel("November", "Nov", "05", "Thu"), result)
     }
 
     @Test
@@ -26,22 +26,22 @@ class TodayDatePresenterTest {
     fun `month rollover follows current instant`() {
         val presenter = presenter(Locale.US, "UTC")
 
-        assertEquals("Jan", presenter.present(Instant.parse("2026-01-31T23:59:59Z")).month)
-        assertEquals("Feb", presenter.present(Instant.parse("2026-02-01T00:00:00Z")).month)
+        assertEquals("January", presenter.present(Instant.parse("2026-01-31T23:59:59Z")).month)
+        assertEquals("February", presenter.present(Instant.parse("2026-02-01T00:00:00Z")).month)
     }
 
     @Test
     fun `year rollover updates all date fields`() {
         val result = presenter(Locale.US, "UTC").present(Instant.parse("2027-01-01T00:00:00Z"))
 
-        assertEquals(TodayDateModel("Jan", "01", "Fri"), result)
+        assertEquals(TodayDateModel("January", "Jan", "01", "Fri"), result)
     }
 
     @Test
     fun `leap day formats correctly`() {
         val result = presenter(Locale.US, "UTC").present(Instant.parse("2024-02-29T12:00:00Z"))
 
-        assertEquals(TodayDateModel("Feb", "29", "Thu"), result)
+        assertEquals(TodayDateModel("February", "Feb", "29", "Thu"), result)
     }
 
     @Test

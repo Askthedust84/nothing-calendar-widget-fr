@@ -8,7 +8,7 @@ import com.adioquino.nothingcalendar.navigation.AppNavigation
 import com.adioquino.nothingcalendar.widget.presentation.WidgetLoadState
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshotFactory
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaStatus
-import com.adioquino.nothingcalendar.widget.today.TodayAgendaTimeLabelFormatter
+import com.adioquino.nothingcalendar.widget.today.TodayAgendaDayHeadingFormatter
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaGeometryPolicy
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaSelectionPolicy
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaWidgetPresenter
@@ -50,7 +50,10 @@ class TodayAgendaWidgetRenderingEngine(
             datePresenter = TodayDatePresenter(locale, zoneId),
             eventFormatter = eventFormatter,
             selectionPolicy = TodayAgendaSelectionPolicy(zoneId),
-            timeLabelFormatter = TodayAgendaTimeLabelFormatter(locale, zoneId, eventFormatter),
+            headingFormatter = TodayAgendaDayHeadingFormatter(
+                locale, zoneId, context.getString(R.string.widget_tomorrow),
+            ),
+            zoneId = zoneId,
         ).present(
             state = state,
             loadingSnapshot = WidgetSnapshotFactory.empty(

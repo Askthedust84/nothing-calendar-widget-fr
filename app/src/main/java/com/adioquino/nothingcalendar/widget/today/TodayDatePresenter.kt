@@ -13,7 +13,8 @@ class TodayDatePresenter(
     fun present(instant: Instant): TodayDateModel {
         val date = instant.atZone(zoneId).toLocalDate()
         return TodayDateModel(
-            month = date.label("MMM"),
+            month = date.label("LLLL"),
+            shortMonth = date.label("LLL"),
             // Always ASCII digits: the day is drawn from dot patterns, not a font.
             day = date.dayOfMonth.toString().padStart(2, '0'),
             weekday = date.label("EEE"),
@@ -27,6 +28,7 @@ class TodayDatePresenter(
 
 data class TodayDateModel(
     val month: String,
+    val shortMonth: String,
     val day: String,
     val weekday: String,
 )

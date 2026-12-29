@@ -3,4 +3,5 @@
     <color name="today_widget_card">#F2F2F0</color>
     <color name="today_widget_text_primary">#111111</color>
     <color name="today_widget_text_secondary">#666666</color>
+    <color name="today_widget_accent">#C8141C</color>
 </resources>

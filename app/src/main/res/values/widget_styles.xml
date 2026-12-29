@@ -12,12 +12,9 @@
         <item name="android:textSize">11sp</item>
     </style>
 
-    <style name="Widget.NothingCalendar.Text.Date">
+    <style name="Widget.NothingCalendar.Text.Weekday">
+        <item name="android:textColor">@color/today_widget_accent</item>
         <item name="android:textSize">13sp</item>
-    </style>
-
-    <style name="Widget.NothingCalendar.Text.Date.Weekday">
-        <item name="android:textColor">@color/today_widget_text_primary</item>
     </style>
 
     <style name="Widget.NothingCalendar.Text.Title">

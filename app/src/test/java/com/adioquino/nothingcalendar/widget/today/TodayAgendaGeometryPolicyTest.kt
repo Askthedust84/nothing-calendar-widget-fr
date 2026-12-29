@@ -28,9 +28,9 @@ class TodayAgendaGeometryPolicyTest {
     }
 
     @Test
-    fun `day number stays below the weekday and month`() = forEverySize { g, height, _ ->
-        val labelsBottom = g.linesTopDp + g.linePitchDp * 2
-        assertTrue(labelsBottom <= height - g.paddingDp - g.dayHeightDp + g.linePitchDp / 2f)
+    fun `day number fills exactly two lines and the month has its own`() = forEverySize { g, _, _ ->
+        assertEquals(g.linePitchDp * 2, g.dayHeightDp + g.dayInsetDp * 2, 0.01f)
+        assertEquals(g.lineCount >= 4, g.showMonth)
     }
 
     @Test
