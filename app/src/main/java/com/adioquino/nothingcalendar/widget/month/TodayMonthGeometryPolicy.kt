@@ -1,9 +1,7 @@
 package com.adioquino.nothingcalendar.widget.month
 
-import com.adioquino.nothingcalendar.widget.today.TodayAgendaLineMetrics
-
 /**
- * Sizes for the Today + Month widget. The weekday and the month title share the top margin. The
+ * Sizes for the Today + Month widget. The day number and the month title share the top margin. The
  * month spreads evenly from there down to the bottom margin; the date and the events on the other
  * side don't depend on it, so they stay in place from month to month.
  */
@@ -13,7 +11,7 @@ object TodayMonthGeometryPolicy {
         availableHeightDp: Int,
         fontScale: Float,
         titleTextSizeSp: Float,
-        lineMetrics: TodayAgendaLineMetrics,
+        lineHeights: TodayMonthLineHeights,
         weekCount: Int,
     ): TodayMonthGeometry {
         require(weekCount > 0) { "A month has at least one week" }
@@ -44,7 +42,7 @@ object TodayMonthGeometryPolicy {
         val baseGapDp = if (short) 12f else 16f
         val columnGapDp = maxOf(baseGapDp, gridOverhang(baseGapDp) * 2)
 
-        val dayTopDp = paddingDp + titleCapHeightDp + if (short) 6f else 9f
+        val dayTopDp = paddingDp.toFloat()
         val dayHeightDp = (availableHeightDp * DAY_HEIGHT_RATIO)
             .coerceIn(MIN_DAY_HEIGHT_DP, MAX_DAY_HEIGHT_DP)
         val listTopDp = dayTopDp + dayHeightDp + if (short) 6f else 8f
@@ -58,13 +56,13 @@ object TodayMonthGeometryPolicy {
             dayTopDp = dayTopDp,
             dayHeightDp = dayHeightDp,
             listTopDp = listTopDp,
+            listWidthDp = (availableWidthDp / 2f - paddingDp - columnGapDp / 2f).coerceAtLeast(0f),
             listHeightDp = listHeightDp.coerceAtLeast(0f),
             itemHeights = TodayMonthItemHeights(
-                eventDp = (lineMetrics.titleLineHeightDp + lineMetrics.secondaryLineHeightDp)
-                    .toFloat(),
-                lineDp = lineMetrics.titleLineHeightDp.toFloat(),
-                chipDp = lineMetrics.titleLineHeightDp + CHIP_PADDING_DP,
-                overflowDp = lineMetrics.secondaryLineHeightDp.toFloat(),
+                eventDp = (lineHeights.titleDp + lineHeights.timeDp).toFloat(),
+                lineDp = lineHeights.titleDp.toFloat(),
+                allDayDp = lineHeights.allDayDp + ALL_DAY_PADDING_DP * 2,
+                overflowDp = lineHeights.timeDp.toFloat(),
             ),
             rowsTopDp = paddingDp + (titleCapHeightDp + rowHeightDp) / 2f,
             rowHeightDp = rowHeightDp,
@@ -73,12 +71,16 @@ object TodayMonthGeometryPolicy {
         )
     }
 
-    const val CHIP_PADDING_DP = 4f
+    /** For event titles and day headings. */
+    const val EVENT_TEXT_SIZE_SP = 11f
+    const val TIME_TEXT_SIZE_SP = 8.5f
+    const val ALL_DAY_TEXT_SIZE_SP = 9.5f
+    const val ALL_DAY_PADDING_DP = 1f
     const val CAP_HEIGHT_RATIO = 0.711f
     private const val DAYS_PER_WEEK = 7
     private const val SHORT_HEIGHT_DP = 130
     private const val DESCENT_DP = 3f
-    private const val DAY_HEIGHT_RATIO = 0.166f
+    private const val DAY_HEIGHT_RATIO = 0.155f
     private const val MIN_DAY_HEIGHT_DP = 18f
     private const val MAX_DAY_HEIGHT_DP = 40f
     private const val ROW_TEXT_SIZE = 11f
@@ -98,6 +100,7 @@ data class TodayMonthGeometry(
     val dayTopDp: Float,
     val dayHeightDp: Float,
     val listTopDp: Float,
+    val listWidthDp: Float,
     val listHeightDp: Float,
     val itemHeights: TodayMonthItemHeights,
     val rowsTopDp: Float,
@@ -106,11 +109,13 @@ data class TodayMonthGeometry(
     val gridOverhangDp: Float,
 )
 
+data class TodayMonthLineHeights(val titleDp: Int, val timeDp: Int, val allDayDp: Int)
+
 data class TodayMonthItemHeights(
     /** Title over start and end time. */
     val eventDp: Float,
     /** A heading, or a title with its time beside it. */
     val lineDp: Float,
-    val chipDp: Float,
+    val allDayDp: Float,
     val overflowDp: Float,
 )

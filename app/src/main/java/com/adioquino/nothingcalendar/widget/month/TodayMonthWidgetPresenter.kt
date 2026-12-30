@@ -6,7 +6,6 @@ import com.adioquino.nothingcalendar.widget.presentation.WidgetAgendaOccurrence
 import com.adioquino.nothingcalendar.widget.presentation.WidgetLoadState
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshot
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaDayHeadingFormatter
-import com.adioquino.nothingcalendar.widget.today.TodayAgendaLineMetrics
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaSelectionPolicy
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaStatus
 import com.adioquino.nothingcalendar.widget.today.TodayDateModel
@@ -33,7 +32,8 @@ class TodayMonthWidgetPresenter(
         availableHeightDp: Int,
         fontScale: Float,
         titleTextSizeSp: Float,
-        lineMetrics: TodayAgendaLineMetrics,
+        lineHeights: TodayMonthLineHeights,
+        fitAllDayRow: (first: String, second: String, rowWidthDp: Float) -> Boolean,
     ): TodayMonthRenderModel {
         val snapshot = state.snapshotOr(loadingSnapshot)
         val today = now.atZone(zoneId).toLocalDate()
@@ -43,7 +43,7 @@ class TodayMonthWidgetPresenter(
             availableHeightDp = availableHeightDp,
             fontScale = fontScale,
             titleTextSizeSp = titleTextSizeSp,
-            lineMetrics = lineMetrics,
+            lineHeights = lineHeights,
             weekCount = grid.weeks.size,
         )
         val status = state.agendaStatus()
@@ -53,6 +53,9 @@ class TodayMonthWidgetPresenter(
                 heights = geometry.itemHeights,
                 availableHeightDp = geometry.listHeightDp,
                 dateOf = headingFormatter::dateOf,
+                fitOneRow = { first, second ->
+                    fitAllDayRow(title(first, now), title(second, now), geometry.listWidthDp)
+                },
             )
         } else {
             TodayMonthEvents()
@@ -84,7 +87,7 @@ class TodayMonthWidgetPresenter(
         is TodayMonthItem.Heading ->
             TodayMonthLineContent.Heading(headingFormatter.label(item.date, today))
         is TodayMonthItem.AllDay ->
-            TodayMonthLineContent.AllDay(rowModel(item.event, now, timeLabel = ""))
+            TodayMonthLineContent.AllDay(item.events.map { rowModel(it, now, timeLabel = "") })
         is TodayMonthItem.Event -> {
             val event = item.event
             val timeLabel = when {
@@ -100,13 +103,16 @@ class TodayMonthWidgetPresenter(
         AgendaRowModel(
             eventId = occurrence.eventId,
             occurrenceId = occurrence.occurrenceId,
-            title = eventFormatter.format(occurrence, now).title,
+            title = title(occurrence, now),
             timeLabel = timeLabel,
             calendarColor = occurrence.calendarColor,
             startsAt = occurrence.startsAt,
             endsAt = occurrence.endsAt,
             isOngoing = !occurrence.isAllDay && occurrence.isOngoingAt(now),
         )
+
+    private fun title(occurrence: WidgetAgendaOccurrence, now: Instant): String =
+        eventFormatter.format(occurrence, now).title
 
     private fun WidgetAgendaOccurrence.isOngoingAt(now: Instant) =
         !startsAt.isAfter(now) && endsAt.isAfter(now)
@@ -128,7 +134,7 @@ data class TodayMonthLineModel(val content: TodayMonthLineContent, val gapDp: Fl
 sealed interface TodayMonthLineContent {
     data class Heading(val label: String) : TodayMonthLineContent
 
-    data class AllDay(val event: AgendaRowModel) : TodayMonthLineContent
+    data class AllDay(val events: List<AgendaRowModel>) : TodayMonthLineContent
 
     /** [detailed] events show start and end below the title, others the start beside it. */
     data class Event(val event: AgendaRowModel, val detailed: Boolean) : TodayMonthLineContent

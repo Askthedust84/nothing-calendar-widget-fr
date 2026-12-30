@@ -19,6 +19,7 @@ import com.adioquino.nothingcalendar.widget.today.TodayAgendaStatus
 class TodayMonthRemoteViewsRenderer(
     private val context: Context,
     private val textMeasurer: WidgetTextMeasurer,
+    private val allDayRows: AllDayRowRenderer,
     private val eventIntent: (AgendaRowModel) -> PendingIntent,
 ) {
     private val density = context.resources.displayMetrics.density
@@ -40,7 +41,7 @@ class TodayMonthRemoteViewsRenderer(
         }
     }
 
-    /** Capitals of the weekday and the month title both start on the top margin. */
+    /** The number and the month title start on the top margin, the weekday ends with the number. */
     private fun renderHeaders(views: RemoteViews, model: TodayMonthRenderModel) {
         val geometry = model.geometry
         val font = textMeasurer.titleFont(geometry.titleTextSizeSp)
@@ -65,11 +66,19 @@ class TodayMonthRemoteViewsRenderer(
         val overhang = px(geometry.gridOverhangDp)
         setPadding(views, R.id.widget_root, 0, 0, 0)
         setPadding(views, R.id.today_events_section, padding, 0, halfGap)
-        setPadding(views, R.id.today_weekday, 0, titleTop, 0)
         val dayTop = px(geometry.dayTopDp)
         val dayBottom = dayTop + px(geometry.dayHeightDp)
-        setPadding(views, R.id.today_day_image, 0, (dayTop - titleBottom).coerceAtLeast(0), 0)
-        setPadding(views, R.id.today_agenda_section, 0, px(geometry.listTopDp) - dayBottom, 0)
+        setPadding(views, R.id.today_day_image, 0, dayTop, 0)
+        setPadding(
+            views, R.id.today_weekday,
+            px(WEEKDAY_GAP_DP), (dayBottom + font.ascent).coerceAtLeast(0), 0,
+        )
+        // The space under the letters of the weekday reaches below the number.
+        val dateBottom = dayBottom + font.descent
+        setPadding(
+            views, R.id.today_agenda_section,
+            0, (px(geometry.listTopDp) - dateBottom).coerceAtLeast(0), 0,
+        )
         setPadding(
             views, R.id.month_section,
             (halfGap - overhang).coerceAtLeast(0), 0, (padding - overhang).coerceAtLeast(0),
@@ -91,9 +100,9 @@ class TodayMonthRemoteViewsRenderer(
             views.addView(
                 R.id.agenda_lines,
                 when (val content = line.content) {
-                    is TodayMonthLineContent.Heading -> heading(content.label, model.geometry, top)
-                    is TodayMonthLineContent.AllDay -> chip(content.event, model.geometry, top)
-                    is TodayMonthLineContent.Event -> event(content, model.geometry, top)
+                    is TodayMonthLineContent.Heading -> heading(content.label, top)
+                    is TodayMonthLineContent.AllDay -> allDayRow(content.events, model.geometry, top)
+                    is TodayMonthLineContent.Event -> event(content, top)
                 },
             )
         }
@@ -104,25 +113,24 @@ class TodayMonthRemoteViewsRenderer(
                 R.id.agenda_overflow,
                 context.getString(R.string.widget_more_events, model.hiddenEventCount),
             )
+            setTimeTextSize(views, R.id.agenda_overflow)
             setPadding(views, R.id.agenda_overflow, 0, px(model.overflowGapDp), 0)
         }
     }
 
-    private fun heading(label: String, geometry: TodayMonthGeometry, top: Int): RemoteViews {
+    private fun heading(label: String, top: Int): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_today_agenda_heading)
         views.setViewPadding(R.id.agenda_line, 0, top, 0, 0)
         views.setTextViewText(R.id.agenda_heading, label)
         views.setTextViewTextSize(
-            R.id.agenda_heading, TypedValue.COMPLEX_UNIT_SP, geometry.titleTextSizeSp,
+            R.id.agenda_heading,
+            TypedValue.COMPLEX_UNIT_SP,
+            TodayMonthGeometryPolicy.EVENT_TEXT_SIZE_SP,
         )
         return views
     }
 
-    private fun event(
-        content: TodayMonthLineContent.Event,
-        geometry: TodayMonthGeometry,
-        top: Int,
-    ): RemoteViews {
+    private fun event(content: TodayMonthLineContent.Event, top: Int): RemoteViews {
         val row = content.event
         val layout = if (content.detailed) {
             R.layout.widget_today_month_event
@@ -133,8 +141,12 @@ class TodayMonthRemoteViewsRenderer(
         views.setViewPadding(R.id.agenda_line, 0, top, 0, 0)
         views.setTextViewText(R.id.agenda_title, row.title)
         views.setTextViewTextSize(
-            R.id.agenda_title, TypedValue.COMPLEX_UNIT_SP, geometry.titleTextSizeSp,
+            R.id.agenda_title,
+            TypedValue.COMPLEX_UNIT_SP,
+            TodayMonthGeometryPolicy.EVENT_TEXT_SIZE_SP,
         )
+        setTimeTextSize(views, R.id.agenda_time)
+        setTimeTextSize(views, R.id.agenda_now)
         views.setTextViewText(
             R.id.agenda_time,
             if (row.isOngoing) {
@@ -149,19 +161,23 @@ class TodayMonthRemoteViewsRenderer(
         return views
     }
 
-    private fun chip(row: AgendaRowModel, geometry: TodayMonthGeometry, top: Int): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_today_agenda_chips)
-        views.setViewPadding(R.id.agenda_line, 0, top, 0, 0)
-        views.setTextViewText(R.id.all_day_title_0, row.title)
-        views.setTextViewTextSize(
-            R.id.all_day_title_0, TypedValue.COMPLEX_UNIT_SP, geometry.titleTextSizeSp,
+    private fun setTimeTextSize(views: RemoteViews, viewId: Int) = views.setTextViewTextSize(
+        viewId, TypedValue.COMPLEX_UNIT_SP, TodayMonthGeometryPolicy.TIME_TEXT_SIZE_SP,
+    )
+
+    private fun allDayRow(
+        events: List<AgendaRowModel>,
+        geometry: TodayMonthGeometry,
+        top: Int,
+    ): RemoteViews {
+        val views = allDayRows.create(
+            events = events,
+            textSizeSp = TodayMonthGeometryPolicy.ALL_DAY_TEXT_SIZE_SP,
+            rowWidthPx = geometry.listWidthDp * density,
+            eventIntent = eventIntent,
         )
-        val inset = context.resources.getDimensionPixelSize(R.dimen.today_widget_chip_inset)
-        val vertical = px(TodayMonthGeometryPolicy.CHIP_PADDING_DP / 2f)
-        views.setViewPadding(R.id.all_day_content_0, inset, vertical, inset, vertical)
-        colors.setBar(views, R.id.all_day_bar_0, row.calendarColor)
-        colors.setChip(views, R.id.all_day_background_0, row.calendarColor)
-        views.setOnClickPendingIntent(R.id.all_day_chip_0, eventIntent(row))
+        views.setViewPadding(R.id.agenda_line, 0, top, 0, 0)
+        allDayRows.setVerticalPadding(views, px(TodayMonthGeometryPolicy.ALL_DAY_PADDING_DP))
         return views
     }
 
@@ -239,6 +255,7 @@ class TodayMonthRemoteViewsRenderer(
     private fun px(dp: Float): Int = Math.round(dp * density)
 
     private companion object {
+        const val WEEKDAY_GAP_DP = 8f
         const val WEEKDAY_TEXT_RATIO = 0.82f
         val CELL_IDS = intArrayOf(
             R.id.month_cell_0, R.id.month_cell_1, R.id.month_cell_2, R.id.month_cell_3,

@@ -6,6 +6,8 @@ import android.widget.RemoteViews
 import com.adioquino.nothingcalendar.R
 import com.adioquino.nothingcalendar.navigation.AppNavigation
 import com.adioquino.nothingcalendar.widget.month.MonthGridPresenter
+import com.adioquino.nothingcalendar.widget.month.TodayMonthGeometryPolicy
+import com.adioquino.nothingcalendar.widget.month.TodayMonthLineHeights
 import com.adioquino.nothingcalendar.widget.month.TodayMonthWidgetPresenter
 import com.adioquino.nothingcalendar.widget.presentation.WidgetLoadState
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshotFactory
@@ -40,6 +42,7 @@ class TodayMonthWidgetRenderingEngine(
         val zoneId = ZoneId.systemDefault()
         val locale = Locale.getDefault()
         val textMeasurer = WidgetTextMeasurer(context)
+        val allDayRows = AllDayRowRenderer(context, textMeasurer)
         val titleTextSizeSp = TodayAgendaGeometryPolicy.titleTextSizeSp(size.widthDp)
         val model = TodayMonthWidgetPresenter(
             datePresenter = TodayDatePresenter(locale, zoneId),
@@ -58,9 +61,21 @@ class TodayMonthWidgetRenderingEngine(
             availableHeightDp = size.heightDp,
             fontScale = context.resources.configuration.fontScale,
             titleTextSizeSp = titleTextSizeSp,
-            lineMetrics = textMeasurer.lineMetrics(titleTextSizeSp),
+            lineHeights = TodayMonthLineHeights(
+                titleDp = textMeasurer.lineHeightDp(TodayMonthGeometryPolicy.EVENT_TEXT_SIZE_SP),
+                timeDp = textMeasurer.lineHeightDp(TodayMonthGeometryPolicy.TIME_TEXT_SIZE_SP),
+                allDayDp = textMeasurer.lineHeightDp(TodayMonthGeometryPolicy.ALL_DAY_TEXT_SIZE_SP),
+            ),
+            fitAllDayRow = { first, second, rowWidthDp ->
+                allDayRows.fits(
+                    first = first,
+                    second = second,
+                    textSizeSp = TodayMonthGeometryPolicy.ALL_DAY_TEXT_SIZE_SP,
+                    rowWidthPx = rowWidthDp * context.resources.displayMetrics.density,
+                )
+            },
         )
-        val renderer = TodayMonthRemoteViewsRenderer(context, textMeasurer) { event ->
+        val renderer = TodayMonthRemoteViewsRenderer(context, textMeasurer, allDayRows) { event ->
             AppNavigation.eventPendingIntent(
                 context = context,
                 eventId = event.eventId,
