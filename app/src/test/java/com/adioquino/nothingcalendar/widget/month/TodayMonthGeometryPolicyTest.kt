@@ -1,6 +1,5 @@
 package com.adioquino.nothingcalendar.widget.month
 
-import com.adioquino.nothingcalendar.widget.today.TodayAgendaLineMetrics
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,10 +31,9 @@ class TodayMonthGeometryPolicyTest {
     }
 
     @Test
-    fun `usual size has room for two events and the hidden count`() {
+    fun `usual size has room for four events`() {
         val g = geometry(164, 5, 1f)
-        val needed = g.itemHeights.eventDp * 2 + g.itemHeights.overflowDp +
-            TodayMonthEventPolicy.ITEM_GAP_DP * 2
+        val needed = g.itemHeights.eventDp * 4 + TodayMonthEventPolicy.ITEM_GAP_DP * 3
         assertTrue("${g.listHeightDp} < $needed", g.listHeightDp >= needed)
     }
 
@@ -53,7 +51,9 @@ class TodayMonthGeometryPolicyTest {
         availableHeightDp = height,
         fontScale = scale,
         titleTextSizeSp = 13.5f,
-        lineMetrics = TodayAgendaLineMetrics((16 * scale).toInt(), (12 * scale).toInt()),
+        lineHeights = TodayMonthLineHeights(
+            (13 * scale).toInt(), (10 * scale).toInt(), (12 * scale).toInt(),
+        ),
         weekCount = weeks,
     )
 }

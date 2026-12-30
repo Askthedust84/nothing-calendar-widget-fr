@@ -10,7 +10,6 @@ import com.adioquino.nothingcalendar.R
 import com.adioquino.nothingcalendar.widget.agenda.AgendaLineModel
 import com.adioquino.nothingcalendar.widget.agenda.AgendaRenderModel
 import com.adioquino.nothingcalendar.widget.agenda.AgendaRowModel
-import com.adioquino.nothingcalendar.widget.today.AllDayChipWidthPolicy
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaGeometry
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaLineSpacing
 import com.adioquino.nothingcalendar.widget.today.TodayDateModel
@@ -23,6 +22,7 @@ class TodayAgendaRemoteViewsRenderer(
     private val resources = context.resources
     private val density = resources.displayMetrics.density
     private val colors = CalendarColorWriter(context)
+    private val allDayRows = AllDayRowRenderer(context, textMeasurer)
 
     fun renderFrame(views: RemoteViews, date: TodayDateModel, geometry: TodayAgendaGeometry) {
         val padding = px(geometry.paddingDp)
@@ -158,46 +158,23 @@ class TodayAgendaRemoteViewsRenderer(
         geometry: TodayAgendaGeometry,
         spacing: TodayAgendaLineSpacing,
     ): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_today_agenda_chips)
+        val views = allDayRows.create(
+            events = events,
+            textSizeSp = geometry.titleTextSizeSp,
+            rowWidthPx = geometry.listWidthDp * density,
+            eventIntent = eventIntent,
+        )
         val gap = px(geometry.chipGapDp / 2f)
         views.setViewPadding(R.id.agenda_line, 0, gap, 0, gap)
-        CHIP_IDS.forEachIndexed { index, chipId ->
-            val event = events.getOrNull(index)
-            views.setViewVisibility(chipId, if (event == null) View.GONE else View.VISIBLE)
-            if (event == null) return@forEachIndexed
-            views.setTextViewText(CHIP_TITLE_IDS[index], event.title)
-            views.setTextViewTextSize(
-                CHIP_TITLE_IDS[index], TypedValue.COMPLEX_UNIT_SP, geometry.titleTextSizeSp,
-            )
-            colors.setBar(views, CHIP_BAR_IDS[index], event.calendarColor)
-            colors.setChip(views, CHIP_BACKGROUND_IDS[index], event.calendarColor)
-            views.setOnClickPendingIntent(chipId, eventIntent(event))
-        }
         setLineHeight(views, spacing) {
-            val inset = resources.getDimensionPixelSize(R.dimen.today_widget_chip_inset)
             val vertical = px(
                 (spacing.pitchDp - geometry.chipGapDp -
                     geometry.lineMetrics.titleLineHeightDp) / 2f,
             ).coerceAtLeast(0)
-            CHIP_CONTENT_IDS.forEach { setViewPadding(it, inset, vertical, inset, vertical) }
-        }
-        if (events.size == 2 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val between = resources.getDimension(R.dimen.today_widget_chip_spacing)
-            val (first, second) = AllDayChipWidthPolicy.split(
-                availableWidth = geometry.listWidthDp * density - between,
-                firstNatural = chipNaturalWidthPx(events[0].title, geometry.titleTextSizeSp),
-                secondNatural = chipNaturalWidthPx(events[1].title, geometry.titleTextSizeSp),
-            )
-            views.setViewLayoutWidth(CHIP_IDS[0], first, TypedValue.COMPLEX_UNIT_PX)
-            views.setViewLayoutWidth(CHIP_IDS[1], second, TypedValue.COMPLEX_UNIT_PX)
+            allDayRows.setVerticalPadding(this, vertical)
         }
         return views
     }
-
-    private fun chipNaturalWidthPx(title: String, textSizeSp: Float): Float =
-        textMeasurer.titleTextWidthPx(title, textSizeSp) +
-            resources.getDimension(R.dimen.today_widget_chip_inset) * 2 +
-            resources.getDimension(R.dimen.today_widget_bar)
 
     private fun setTextLineHeight(
         views: RemoteViews,
@@ -228,12 +205,4 @@ class TodayAgendaRemoteViewsRenderer(
     private fun px(dp: Int): Int = px(dp.toFloat())
 
     private fun px(dp: Float): Int = Math.round(dp * density)
-
-    private companion object {
-        val CHIP_IDS = intArrayOf(R.id.all_day_chip_0, R.id.all_day_chip_1)
-        val CHIP_BACKGROUND_IDS = intArrayOf(R.id.all_day_background_0, R.id.all_day_background_1)
-        val CHIP_CONTENT_IDS = intArrayOf(R.id.all_day_content_0, R.id.all_day_content_1)
-        val CHIP_BAR_IDS = intArrayOf(R.id.all_day_bar_0, R.id.all_day_bar_1)
-        val CHIP_TITLE_IDS = intArrayOf(R.id.all_day_title_0, R.id.all_day_title_1)
-    }
 }

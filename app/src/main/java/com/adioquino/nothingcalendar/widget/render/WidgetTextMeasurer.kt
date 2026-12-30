@@ -19,12 +19,15 @@ class WidgetTextMeasurer(context: Context) {
         ),
     )
 
+    /** Height of one line of regular text in whole dp. */
+    fun lineHeightDp(textSizeSp: Float): Int = lineHeightDp(paint(textSizeSp))
+
     fun titleFont(textSizeSp: Float): Paint.FontMetricsInt = paint(textSizeSp).fontMetricsInt
 
     fun secondaryTextWidthPx(text: String): Float =
         paint(TodayAgendaGeometryPolicy.SECONDARY_TEXT_SIZE_SP).measureText(text)
 
-    fun titleTextWidthPx(text: String, textSizeSp: Float): Float =
+    fun textWidthPx(text: String, textSizeSp: Float): Float =
         paint(textSizeSp).measureText(text)
 
     private fun paint(textSizeSp: Float) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
