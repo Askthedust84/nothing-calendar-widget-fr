@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nothing Calendar</string>
+    <string name="access_title">Voir vos événements</string>
+    <string name="access_explanation">Autorisez l\'accès au calendrier pour que les widgets affichent vos prochains événements. Vos événements restent sur cet appareil et l\'application ne les modifie jamais.</string>
+    <string name="allow_calendar_access">Autoriser l\'accès au calendrier</string>
+    <string name="open_app_settings">Ouvrir les paramètres de l\'application</string>
+    <string name="widgets">Widgets</string>
+    <string name="today_upcoming">Aujourd\'hui + À venir</string>
+    <string name="today_month">Aujourd\'hui + Mois</string>
+    <string name="widget_size">4 × 2</string>
+    <string name="add_widget">Ajouter</string>
+    <string name="add_widget_named">Ajouter %1$s</string>
+    <string name="add_widget_hint">Pour ajouter un widget, touchez et maintenez l\'écran d\'accueil, puis ouvrez la liste des widgets.</string>
+    <string name="sample_event_1">Réunion d\'équipe</string>
+    <string name="sample_event_2">Déjeuner avec Sam</string>
+    <string name="sample_event_3">Salle de sport</string>
+
+    <string name="widget_settings">Paramètres du widget</string>
+    <string name="widget_settings_detail">Calendriers, jours à venir, début de semaine</string>
+    <string name="back">Retour</string>
+    <string name="calendars">Calendriers</string>
+    <string name="calendars_none">Aucun calendrier sur cet appareil</string>
+    <string name="calendars_need_access">Autorisez l\'accès au calendrier dans l\'application pour choisir les calendriers</string>
+    <string name="calendars_unavailable">Vos calendriers ne peuvent pas être lus pour le moment</string>
+    <string name="events">Événements</string>
+    <string name="upcoming_days">Jours à venir</string>
+    <string name="upcoming_days_detail">Remplir les lignes vides avec des événements plus tardifs</string>
+    <string name="look_ahead">Jours affichés</string>
+    <plurals name="look_ahead_days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+    <string name="all_day_events">Événements toute la journée</string>
+    <string name="all_day_events_detail">Vacances, anniversaires et voyages</string>
+    <string name="calendar">Calendrier</string>
+    <string name="week_starts_on">La semaine commence le</string>
+    <string name="sunday">Dimanche</string>
+    <string name="monday">Lundi</string>
+    <string name="about">À propos</string>
+    <string name="version">Version</string>
+    <string name="source_code">Code source</string>
+    <string name="source_code_detail">GitHub</string>
+
+    <string name="widget_loading">Chargement du calendrier…</string>
+    <string name="widget_permission_required">Autorisation requise</string>
+    <string name="widget_no_calendars">Aucun calendrier disponible</string>
+    <string name="widget_provider_failure">Calendrier indisponible</string>
+    <string name="widget_loading_compact">Chargement des événements…</string>
+    <string name="widget_events_unavailable">Événements indisponibles</string>
+    <string name="widget_nothing_in_next_12_hours">Rien dans les prochaines 12 heures</string>
+    <string name="widget_calendar_access_required">Accès au calendrier requis</string>
+    <string name="widget_all_day">Toute la journée</string>
+    <string name="widget_tomorrow">Demain</string>
+    <string name="widget_now">MAINTENANT</string>
+    <string name="widget_until">jusqu\'à %1$s</string>
+    <string name="widget_untitled_event">Événement sans titre</string>
+    <string name="widget_more_events">+%1$d de plus</string>
+    <string name="widget_combined_agenda_header">ÉVÉNEMENTS À VENIR</string>
+    <string name="widget_no_calendars_available">Aucun calendrier à afficher</string>
+    <string name="widget_month_name">Nothing Calendar — Mois</string>
+    <string name="widget_month_description">Calendrier mensuel compact 2×2</string>
+    <string name="widget_month_placeholder_title">Calendrier mensuel</string>
+    <string name="widget_month_placeholder_message">Statut du calendrier</string>
+
+    <string name="widget_agenda_name">Nothing Calendar — À venir</string>
+    <string name="widget_agenda_description">Liste compacte 2×2 des événements à venir</string>
+    <string name="widget_agenda_placeholder_title">Événements à venir</string>
+    <string name="widget_agenda_placeholder_message">Statut du calendrier</string>
+
+    <string name="widget_combined_name">Nothing Calendar — Combiné</string>
+    <string name="widget_combined_description">Widget 4×4 mois et événements à venir</string>
+    <string name="widget_combined_placeholder_title">Mois + À venir</string>
+    <string name="widget_combined_placeholder_message">Statut du calendrier</string>
+
+    <string name="widget_today_agenda_name">Nothing Calendar — Aujourd\'hui + À venir</string>
+    <string name="widget_today_agenda_description">Widget 4×2 date actuelle et événements à venir</string>
+    <string name="widget_empty_today">Plus d\'événements aujourd\'hui</string>
+    <plurals name="widget_empty_days">
+        <item quantity="one">Aucun événement dans le prochain jour</item>
+        <item quantity="other">Aucun événement dans les %1$d prochains jours</item>
+    </plurals>
+
+    <string name="widget_today_month_name">Nothing Calendar — Aujourd\'hui + Mois</string>
+    <string name="widget_today_month_description">Widget 4×2 événements et calendrier mensuel</string>
+</resources>   
